@@ -70,6 +70,14 @@ h2.title{font-size:clamp(34px,6vw,92px);line-height:1.04;font-weight:700;letter-
 .scroll-hint i{display:block;width:1px;height:46px;background:linear-gradient(var(--a2),transparent);animation:drip 2s infinite}
 @keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
+/* Drag hint (globe) */
+.drag-hint{position:absolute;bottom:32px;right:clamp(20px,6vw,96px);font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.3em;color:var(--mute);display:flex;align-items:center;gap:14px}
+.drag-hint i{display:block;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;position:relative;animation:nudge 2.4s ease-in-out infinite}
+.drag-hint i::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--a2)}
+@keyframes nudge{0%,100%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
+@media (hover:none){.drag-hint{display:none}}
+html.dragging,html.dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+
 /* Stats */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-top:60px}
 .stat{background:rgba(8,8,14,.72);backdrop-filter:blur(16px);padding:38px 28px}
@@ -117,8 +125,6 @@ h2.title{font-size:clamp(34px,6vw,92px);line-height:1.04;font-weight:700;letter-
 .skill-gallery figure:hover img{transform:scale(1.06)}
 .skill-gallery figcaption{position:absolute;left:0;right:0;bottom:0;padding:44px 22px 18px;font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.22em;background:linear-gradient(transparent,rgba(4,4,10,.9))}
 @media(max-width:700px){.skill-gallery{grid-template-columns:1fr}}
-#hero{cursor:grab}
-#hero:active{cursor:grabbing}
 
 /* System */
 .sys{margin-top:70px;display:flex;flex-direction:column;align-items:center;gap:18px}
@@ -249,6 +255,7 @@ footer{position:relative;z-index:2;padding:12vh 0 6vh;overflow:hidden;border-top
       <a class="btn mag" href="https://github.com/2ndforcecrew/aka-cristi-skills" target="_blank" rel="noopener" data-hover>GITHUB ↗</a>
     </div>
     <div class="scroll-hint"><i></i>SCROLL</div>
+    <div class="drag-hint"><i></i>DRAG TO ROTATE</div>
   </section>
 
   <!-- STATS -->
@@ -294,10 +301,10 @@ footer{position:relative;z-index:2;padding:12vh 0 6vh;overflow:hidden;border-top
     <span class="eyebrow">03 / SKILLS</span>
     <h2 class="title">34 個原生 Skills，<br><span class="grad">同一安裝器，同一路由。</span></h2>
     <div class="skill-gallery">
-      <figure><img src="images/skill-chef-orchestrator.webp" alt="CHEF Orchestrator" loading="lazy"><figcaption>CHEF ORCHESTRATOR · 總指揮</figcaption></figure>
-      <figure><img src="images/skill-visual-design.webp" alt="Visual Design" loading="lazy"><figcaption>VISUAL DESIGN · 視覺設計</figcaption></figure>
-      <figure><img src="images/skill-awwwards-web.webp" alt="Awwwards Web Design" loading="lazy"><figcaption>AWWWARDS WEB · 網頁設計</figcaption></figure>
-      <figure><img src="images/skill-engineering.webp" alt="Engineering Skills" loading="lazy"><figcaption>ENGINEERING × 25 · 工程技能</figcaption></figure>
+      <figure><img src="images/skill-chef-orchestrator.webp" alt="CHEF Orchestrator" loading="lazy" draggable="false"><figcaption>CHEF ORCHESTRATOR · 總指揮</figcaption></figure>
+      <figure><img src="images/skill-visual-design.webp" alt="Visual Design" loading="lazy" draggable="false"><figcaption>VISUAL DESIGN · 視覺設計</figcaption></figure>
+      <figure><img src="images/skill-awwwards-web.webp" alt="Awwwards Web Design" loading="lazy" draggable="false"><figcaption>AWWWARDS WEB · 網頁設計</figcaption></figure>
+      <figure><img src="images/skill-engineering.webp" alt="Engineering Skills" loading="lazy" draggable="false"><figcaption>ENGINEERING × 25 · 工程技能</figcaption></figure>
     </div>
     <div class="skill-grid" id="skillGrid"></div>
   </section>
@@ -413,166 +420,268 @@ if (!reduce && window.Lenis) {
   }));
 }
 
-/* ---------- Three.js: morphing particle field ---------- */
+/* ====================================================================
+   Three.js : dot-matrix globe  (auto-rotate + drag to rotate)
+   ==================================================================== */
 const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 100);
-camera.position.z = 7;
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 200);
+camera.position.z = 9;
 
-const N = isMobile ? 2200 : 5500;
-const gen = fn => { const a = new Float32Array(N * 3); for (let i = 0; i < N; i++) fn(i, a); return a; };
-const R = Math.random;
-const shapes = [
-  gen((i, a) => { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963;
-    a[i*3] = Math.cos(th) * r * 2.6; a[i*3+1] = y * 2.6; a[i*3+2] = Math.sin(th) * r * 2.6; }),
-  gen((i, a) => { const u = R() * 6.2832, v = R() * 6.2832, Rr = 2.5, r = 0.85;
-    a[i*3] = (Rr + r * Math.cos(v)) * Math.cos(u); a[i*3+1] = r * Math.sin(v) * 1.2; a[i*3+2] = (Rr + r * Math.cos(v)) * Math.sin(u); }),
-  gen((i, a) => { const f = (R() * 6) | 0, s = 2.1, p = [(R()-.5)*2*s, (R()-.5)*2*s], k = f % 2 ? s : -s;
-    const c = f < 2 ? [k, p[0], p[1]] : f < 4 ? [p[0], k, p[1]] : [p[0], p[1], k];
-    a[i*3] = c[0]; a[i*3+1] = c[1]; a[i*3+2] = c[2]; }),
-  gen((i, a) => { const rad = Math.pow(R(), 0.6) * 4.2, ang = rad * 1.5 + ((i % 3) * 2.094) + R() * 0.35;
-    a[i*3] = Math.cos(ang) * rad; a[i*3+1] = (R() - .5) * 0.3 * (1 + rad * .2); a[i*3+2] = Math.sin(ang) * rad; })
-];
-const cur = new Float32Array(shapes[0]);
-const colors = new Float32Array(N * 3);
-const c1 = new THREE.Color('#00e5ff'), c2 = new THREE.Color('#7c5cff'), c3 = new THREE.Color('#ff3df2'), tmp = new THREE.Color();
-for (let i = 0; i < N; i++) {
-  const t = i / N; (t < .5 ? tmp.copy(c1).lerp(c2, t * 2) : tmp.copy(c2).lerp(c3, (t - .5) * 2));
-  colors.set([tmp.r, tmp.g, tmp.b], i * 3);
-}
-const geo = new THREE.BufferGeometry();
-geo.setAttribute('position', new THREE.BufferAttribute(cur, 3));
-geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+const RAD = 2.6, DEG = Math.PI / 180, R = Math.random;
+const holder = new THREE.Group(), globe = new THREE.Group();   // holder: 位置/縮放(滾動)  globe: 旋轉(拖動)
+holder.add(globe); scene.add(holder);
+
+/* 共享 uniform */
+const U = { uPR: { value: renderer.getPixelRatio() }, uG: { value: 1 }, uFade: { value: 0 }, uT: { value: 0 } };
+
+/* 經緯度 -> 球面座標（經度 0 朝向鏡頭，東邊在右） */
+const ll2v = (lat, lon, r = RAD) => new THREE.Vector3(
+  Math.cos(lat * DEG) * Math.sin(lon * DEG) * r, Math.sin(lat * DEG) * r, Math.cos(lat * DEG) * Math.cos(lon * DEG) * r);
+
+/* 貼圖 */
 const sprite = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
   const g = x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'#fff'); g.addColorStop(.4,'rgba(255,255,255,.5)'); g.addColorStop(1,'rgba(255,255,255,0)');
   x.fillStyle = g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); })();
-const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: isMobile ? 0.07 : 0.055, map: sprite, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .9 }));
-/* ---------- Globe: dotted Earth, auto-rotate + drag ---------- */
-const LAND_B64 = 'AAAAAAAAAAAAAAAH/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf//Ab/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE//7/////wAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAfv/D////+AAAaeAAAAAAAfAAAAAAAAAAAAAAAAEMn/4/////8AAAfAAAAAAAAA8AAAAAAAAAAAAAADAAAfgH////+AAAGAAAAAAAAAMAAAAAAAAAAAAAAMyHGAAf////8AAAAAAAAD4AAB/4AAAAAAAAAAAAAAPhb/AAH///8AAAAAAAAcAAH//4AAfcAAAAAAAAAfAAOAAAD///8AAAAAAABwAA///4AAAAAAAAAAAAA97no/QAB///4AAAAAAADgDR/////gGAAAAgAAAAAaAOnA/AA///YAAAAAAADgO//////3/8AAAAB/4ACAf8cP/wB///gAAAAPwAAAPf////////8AAAD/gCABw3pxwP/gAA////+AA//8YgAAAAAAAAACAP8AAAAAfHQR2D/AAP////4AAGQAAwAAAAAAAAAAAB+AAAAAAAAD8A/AAf////wACGAABAAAAAAAAAAAAzwAAAAAAAAH8N/AH/4P//gMBwAAAAAAAAAAAAAAAAA////////uB8AfwAHgAA/n+///////////////8Aj///////+AA0APgAAAAD/P////////////////+AH///////4AOAAPgAAAAH+P///////////////fwAH/b/////4APgABgAAAAH+P//////////////g/AAA+gP////wAPiAAAAAAAH/D/////////////7jAAAAOAB////8AP/AAAAAAICeD////////////4AHAAAAKAAf////AP/gAAAAAcBMP////////////wAPAAAAwAAf////wP/gAAAAAMBYP////////////gAeAAAAAAAP////+//4AAAAA2BBf////////////gAeAAAAAAAX////+f/8AAAABvH//////////////6AcAAAAAAAD////+f/8AAAABvv//////////////+AIAAAAAAAD///////0AAAAAPf//////////////6AAAAAAAAAB//////4EAAAAAA///////////////7AAAAAAAAAAv/////uPAAAAAP///////////////6AAAAAAAAAAf/////8BAAAAAD///////////////yAAAAAAAAAAf//////AAAAAAB///2fx/////////wAAAAAAAAAAf/////7AAAAAAB/3/i/j/////////iAAAAAAAAAAf/////kAAAAAAD+z/gPj/////////DAAAAAAAAAAf/////AAAAAAA/xY/AHh////////4GAAAAAAAAAAf/////AAAAAAA/gM/nHw////////wAAAAAAAAAAAf////8AAAAAAA/BH8//5///////3gEAAAAAAAAAAf////4AAAAAAB+ACZ//x///////BgEAAAAAAAAAAP////4AAAAAAA+AMN//x///////ggIAAAAAAAAAAP////4AAAAAAAQ/gIU/////////ww4AAAAAAAAAAH////4AAAAAAAT/gEB/////////gz4AAAAAAAAAAD////wAAAAAAAf/AAB/////////wEgAAAAAAAAAAB////gAAAAAAA//gAB/////////wIAAAAAAAAAAAA///+AAAAAAAB//8cB/////////4IAAAAAAAAAAAAv//+AAAAAAAB///f//////////wAAAAAAAAAAAAAX/xCAAAAAAAB//////3///////4AAAAAAAAAAAAAX/gDAAAAAAAD////9/z///////4AAAAAAAAAAAAAb/gBAAAAAAAP////9/5///////wAAAAAAAAAAAAAB/gBAAAAAAAP////8/8P//////gAAAAAAAAAAAAAE/AAQAAAAAAf////+/8gP/////oAAAAAAAAAAAAAC/AAAAAAAAAf////+f/4H////+AAAAAAAAAAAAAAAfAFwAAAAAA//////P/4D//f/4AAAAAAAAAAAAAAAfhwYAAAAAA//////P/4C/8f+AAAAAAAAAAEAAAAAfhgAAAAAAAf/////H/wA/4P8gAAAAAAAAAAAAAAAPzgBwAAAAAf/////n/gA/wP8gAAAAAAAAAAAAAAAD/gAAAAAAAf/////j/AA/gH+AIAAAAAAAAAAAAAAA/AAAAAAAAf/////z8AA/AN/AYAAAAAAAAAAAAAAAD8AAAAAAA//////z4AAeAB/AIAAAAAAAAAAAAAAAB8AAAAAAA//////7gAAeAB/AMAAAAAAAAAAAAAAAAcAAAAAAA//////8AAAeABfAAAAAAAAAAAAAAAAAAMBQAAAAAf/////8MAAOABPAGAAAAAAAAAAAAAAAAMH/gAAAAP//////4AAMABGAEAAAAAAAAAAAAAAAAC3/gAAAAH//////4AAFABEABAAAAAAAAAAAAAAAABf/wAAAAH//////4AABAAAAHAAAAAAAAAAAAAAAAAP/4AAAAD//////wAABAAgBCAAAAAAAAAAAAAAAAAP//AAAAB+H////wAAAAEwDgAAAAAAAAAAAAAAAAAP//gAAAAAB////gAAAACQHAAAAAAAAAAAAAAAAAAP//wAAAAAA////gAAAADQPAAAAAAAAAAAAAAAAAAf//wAAAAAA////AAAAAB4/AAAAAAAAAAAAAAAAAA///wAAAAAA///+AAAAAAw/OgAAAAAAAAAAAAAAAA///4AAAAAB///8AAAAAAw/QAAAAAAAAAAAAAAAAA////AAAAAA///4AAAAAAYeYGQAAAAAAAAAAAAAAA////4AAAAA///wAAAAAAceYS8CAAAAAAAAAAAAAB////8AAAAAf//wAAAAAAMAQB/BAAAAAAAAAAAAAB/////AAAAAP//gAAAAAAEAUAfmAAAAAAAAAAAAAA/////AAAAAP//wAAAAAADQAAPwAAAAAAAAAAAAAA/////AAAAAP//wAAAAAAAcAAfwEAAAAAAAAAAAAAf////AAAAAP//wAAAAAAABBAGYAAAAAAAAAAAAAAf///+AAAAAP//wAAAAAAAAAAAMAAAAAAAAAAAAAAP///+AAAAAH//wAAAAAAAAAACAAAAAAAAAAAAAAAP///8AAAAAP//4IAAAAAAAAHiAAAAAAAAAAAAAAAH///8AAAAAP//4YAAAAAAAAPCAAAAAAAAAAAAAAAH///8AAAAAP//4YAAAAAAAB/DAAAA///////////8AAAD/AAAAf//x4AAAAAAAD/jAAAAAAAAAAAAAAAA///4AAAAAf//hwAAAAAAAH/3gAAAAAAAAAAAAAAAf//4AAAAAP//BwAAAAAAAH//gAAAAAAAAAAAAAAAf//4AAAAAP/+BwAAAAAAAP//wAAAAAAAAAAAAAAAf//wAAAAAP/+BwAAAAAAB///4AQAAAAAAAAAAAAAf//wAAAAAH/+DgAAAAAAH///8AIAAAAAAAAAAAAAf//AAAAAAH/+BgAAAAAAH///8AAAAAAAAAAAAAAA//8AAAAAAH/+BgAAAAAAH///+AAAAAAAAAAAAAAA//4AAAAAAH/4AAAAAAAAD////AAAAAAAAAAAAAAA//4AAAAAAD/4AAAAAAAAH////AAAAAAAAAAAAAAA//4AAAAAAD/4AAAAAAAAD////AAAAAAAAAAAAAAA//wAAAAAAB/wAAAAAAAAD////AAAAAAAAAAAAAAA//wAAAAAAB/wAAAAAAAAD////AAAAAAAAAAAAAAA//gAAAAAAA/gAAAAAAAAB/n/+AAAAAAAAAAAAAAA//AAAAAAAA/AAAAAAAAAB8B/+AAAAAAAAAAAAAAA//AAAAAAAAwAAAAAAAAADgAf8AAAAAAAAAAAAAAB/4AAAAAAAAAAAAAAAAAAAAAP8AAQAAAAAAAAAAAB/8AAAAAAAAAAAAAAAAAAAAAH8AAAAAAAAAAAAAAD/4AAAAAAAAAAAAAAAAAAAAAH4AAIAAAAAAAAAAAB/AAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAD/AAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAwAA4AAAAAAAAAAAB+AAAAAAAAAAAAAAAAAAAAAAAwAAgAAAAAAAAAAAB8AAAAAAAAAAAAAAAAAAAAAAAAADgAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAHwAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
-const globe = new THREE.Group();
-const globeSpin = new THREE.Group();
-globe.add(globeSpin);
-const GR = 2.25;
-{
-  const bin = atob(LAND_B64);
-  const COLS = 240, ROWS = 120, LAT_TOP = 84, LAT_BOT = -60;
-  const pos = [], col = [];
-  const cc1 = new THREE.Color('#00e5ff'), cc2 = new THREE.Color('#7c5cff'), cc3 = new THREE.Color('#ff3df2'), tc = new THREE.Color();
-  let bit = 0;
-  for (let r = 0; r < ROWS; r++) {
-    const lat = (LAT_TOP - (r + .5) * (LAT_TOP - LAT_BOT) / ROWS) * Math.PI / 180;
-    for (let c = 0; c < COLS; c++, bit++) {
-      if (!((bin.charCodeAt(bit >> 3) >> (7 - (bit & 7))) & 1)) continue;
-      const lng = (-180 + (c + .5) * 360 / COLS) * Math.PI / 180;
-      pos.push(GR * Math.cos(lat) * Math.sin(lng), GR * Math.sin(lat), GR * Math.cos(lat) * Math.cos(lng));
-      const t = (Math.sin(lat) + 1) / 2;
-      (t < .5 ? tc.copy(cc3).lerp(cc2, t * 2) : tc.copy(cc2).lerp(cc1, (t - .5) * 2));
-      col.push(tc.r * 1.55, tc.g * 1.55, tc.b * 1.55);
-    }
-  }
+const ringTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64,64,40,64,64,62); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(.7,'rgba(255,255,255,1)'); g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); })();
+
+/* ---------- 點的 shader：正面亮、背面暗、邊緣泛光 ---------- */
+const DOT_VS = `
+attribute vec3 aCol; uniform float uSize, uPR; varying vec3 vCol; varying float vF;
+void main(){
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vec3 n = normalize(normalMatrix * position);
+  vF = dot(n, normalize(-mv.xyz));
+  vCol = aCol;
+  gl_PointSize = uSize * uPR * (9.0 / -mv.z) * (0.7 + 0.3 * smoothstep(-1.0, 1.0, vF));
+  gl_Position = projectionMatrix * mv;
+}`;
+const DOT_FS = `
+uniform float uBase, uG, uFade; varying vec3 vCol; varying float vF;
+void main(){
+  float d = length(gl_PointCoord - 0.5);
+  float a = 1.0 - smoothstep(0.36, 0.5, d);
+  if (a < 0.01) discard;
+  float front = smoothstep(-0.25, 0.55, vF);
+  float rim = pow(1.0 - clamp(vF, 0.0, 1.0), 2.0);
+  vec3 col = vCol * (0.5 + 0.9 * front) + vec3(0.25, 0.6, 0.9) * rim * 0.5;
+  gl_FragColor = vec4(col, a * (0.16 + 0.84 * front) * uBase * uG * uFade);
+}`;
+const dotMat = (size, base) => new THREE.ShaderMaterial({
+  uniforms: { uSize: { value: size }, uBase: { value: base }, uPR: U.uPR, uG: U.uG, uFade: U.uFade },
+  vertexShader: DOT_VS, fragmentShader: DOT_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+
+const cLo = new THREE.Color('#7c5cff'), cHi = new THREE.Color('#00e5ff'), cMg = new THREE.Color('#ff3df2'), cSea = new THREE.Color('#3b3f8f'), tc = new THREE.Color();
+const landCol = (y, c) => y > 0 ? c.copy(cLo).lerp(cHi, Math.min(1, y * 1.1)) : c.copy(cLo).lerp(cMg, Math.min(1, -y * 1.1));
+function makePoints(arr, colFn, mat) {
+  const n = arr.length / 3, col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { colFn(arr[i * 3 + 1] / RAD, tc); col.set([tc.r, tc.g, tc.b], i * 3); }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
-  const dots = new THREE.Points(g, new THREE.PointsMaterial({ size: isMobile ? 0.075 : 0.068, map: sprite, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 1 }));
-  globeSpin.add(dots);
-  const core = new THREE.Mesh(new THREE.SphereGeometry(GR * 0.985, 48, 48), new THREE.MeshBasicMaterial({ color: 0x0d0d20, transparent: true, opacity: .88 }));
-  globeSpin.add(core);
-  const gc = document.createElement('canvas'); gc.width = gc.height = 256;
-  const gx = gc.getContext('2d');
-  const gg = gx.createRadialGradient(128, 128, 88, 128, 128, 128);
-  gg.addColorStop(0, 'rgba(124,92,255,0)'); gg.addColorStop(.72, 'rgba(124,92,255,.30)');
-  gg.addColorStop(.87, 'rgba(0,229,255,.16)'); gg.addColorStop(1, 'rgba(0,229,255,0)');
-  gx.fillStyle = gg; gx.fillRect(0, 0, 256, 256);
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .9 }));
-  glow.scale.setScalar(GR * 2.8);
-  globe.add(glow);
-  const cities = { gz: [23.13, 113.26], hk: [22.32, 114.17], tyo: [35.68, 139.69], sin: [1.35, 103.82], syd: [-33.87, 151.21], lon: [51.51, -0.13], nyc: [40.71, -74.01], sfo: [37.77, -122.42], dxb: [25.2, 55.27], fra: [50.11, 8.68] };
-  const ll2v = (lat, lng, r) => { const la = lat * Math.PI / 180, lo = lng * Math.PI / 180;
-    return new THREE.Vector3(r * Math.cos(la) * Math.sin(lo), r * Math.sin(la), r * Math.cos(la) * Math.cos(lo)); };
-  window.__arcPulses = [];
-  const routes = [['gz','tyo'],['gz','sin'],['hk','syd'],['gz','dxb'],['dxb','lon'],['lon','nyc'],['sfo','tyo'],['sin','syd'],['fra','gz']];
-  routes.forEach(([a, b], i) => {
-    const va = ll2v(cities[a][0], cities[a][1], GR), vb = ll2v(cities[b][0], cities[b][1], GR);
-    const mid = va.clone().add(vb).multiplyScalar(.5).normalize().multiplyScalar(GR * (1.16 + va.distanceTo(vb) * .13));
-    const curve = new THREE.QuadraticBezierCurve3(va, mid, vb);
-    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(48)),
-      new THREE.LineBasicMaterial({ color: i % 2 ? 0xff3df2 : 0x00e5ff, transparent: true, opacity: .38, blending: THREE.AdditiveBlending, depthWrite: false }));
-    globeSpin.add(line);
-    const pulse = new THREE.Mesh(new THREE.SphereGeometry(.028, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95 }));
-    globeSpin.add(pulse);
-    window.__arcPulses.push({ curve, pulse, off: i / routes.length });
-  });
-  Object.values(cities).forEach(([lat, lng]) => {
-    const d = new THREE.Mesh(new THREE.SphereGeometry(.03, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9 }));
-    d.position.copy(ll2v(lat, lng, GR * 1.005));
-    globeSpin.add(d);
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(arr), 3));
+  g.setAttribute('aCol', new THREE.BufferAttribute(col, 3));
+  const p = new THREE.Points(g, mat); p.renderOrder = 1; p.frustumCulled = false; return p;
+}
+
+/* ---------- 地球本體（暗核 + 光暈 + 經緯網） ---------- */
+const core = new THREE.Mesh(new THREE.SphereGeometry(RAD * .99, 48, 48),
+  new THREE.MeshBasicMaterial({ color: 0x080818, transparent: true, opacity: .5, depthWrite: false }));
+core.renderOrder = -1; holder.add(core);
+
+const atmos = new THREE.Mesh(new THREE.SphereGeometry(RAD * 1.2, 64, 64), new THREE.ShaderMaterial({
+  uniforms: { uG: U.uG },
+  vertexShader: `varying vec3 vN, vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform float uG; varying vec3 vN, vV;
+    void main(){
+      float a = abs(dot(normalize(vN), normalize(vV)));
+      float i = pow(smoothstep(0.0, 0.5, a), 1.5) * (1.0 - smoothstep(0.5, 0.64, a));
+      vec3 col = mix(vec3(0.0, 0.85, 1.0), vec3(0.55, 0.2, 1.0), clamp(1.0 - a * 1.6, 0.0, 1.0));
+      gl_FragColor = vec4(col * i * 0.9 * uG, 1.0);
+    }`,
+  side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+atmos.renderOrder = 0; holder.add(atmos);
+
+(() => { // 經緯網
+  const g = [], r = RAD * 1.002;
+  for (let lat = -60; lat <= 60; lat += 30) for (let k = 0; k < 96; k++) {
+    const a = ll2v(lat, k * 3.75, r), b = ll2v(lat, (k + 1) * 3.75, r); g.push(a.x, a.y, a.z, b.x, b.y, b.z); }
+  for (let lon = 0; lon < 360; lon += 30) for (let k = 0; k < 48; k++) {
+    const a = ll2v(-90 + k * 3.75, lon, r), b = ll2v(-90 + (k + 1) * 3.75, lon, r); g.push(a.x, a.y, a.z, b.x, b.y, b.z); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(g), 3));
+  const m = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x7c5cff, transparent: true, opacity: .07, blending: THREE.AdditiveBlending, depthWrite: false }));
+  globe.add(m);
+})();
+
+/* ---------- 全球連線 + 城市脈衝（裝飾） ---------- */
+const CITIES = { hk: [22.3, 114.2], sh: [31.2, 121.5], tk: [35.7, 139.7], sg: [1.35, 103.8], sy: [-33.9, 151.2],
+  sf: [37.8, -122.4], ny: [40.7, -74], ld: [51.5, -.1], db: [25.2, 55.3], sa: [-23.5, -46.6] };
+const ARCS = [['hk','sf'],['hk','ld'],['hk','sy'],['tk','sf'],['sf','ny'],['ny','ld'],['sg','db'],['db','ld'],['sh','tk'],['sy','sf']];
+const ARC_VS = `attribute float aT; varying float vT, vF;
+  void main(){ vT = aT; vec4 mv = modelViewMatrix * vec4(position,1.0);
+    vF = dot(normalize(normalMatrix * position), normalize(-mv.xyz)); gl_Position = projectionMatrix * mv; }`;
+const ARC_FS = `uniform float uT, uOff, uG, uFade; uniform vec3 uCol; varying float vT, vF;
+  void main(){
+    float head = fract(uT * 0.16 + uOff);
+    float d = mod(head - vT + 1.0, 1.0);
+    float pulse = 1.0 - smoothstep(0.0, 0.22, d);
+    float fade = smoothstep(-0.3, 0.5, vF);
+    gl_FragColor = vec4(uCol * (0.7 + pulse), (0.10 + pulse * 0.9) * (0.25 + 0.75 * fade) * uG * uFade);
+  }`;
+ARCS.forEach(([a, b], k) => {
+  const A = ll2v(...CITIES[a]), B = ll2v(...CITIES[b]), ang = A.angleTo(B);
+  const mid = A.clone().add(B).normalize().multiplyScalar(RAD * (1 + ang * .3));
+  const pts = new THREE.QuadraticBezierCurve3(A, mid, B).getPoints(90);
+  const pos = new Float32Array(pts.length * 3), t = new Float32Array(pts.length);
+  pts.forEach((p, i) => { pos.set([p.x, p.y, p.z], i * 3); t[i] = i / (pts.length - 1); });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aT', new THREE.BufferAttribute(t, 1));
+  const m = new THREE.ShaderMaterial({ uniforms: { uT: U.uT, uG: U.uG, uFade: U.uFade, uOff: { value: k * .137 }, uCol: { value: new THREE.Color(k % 2 ? 0xff3df2 : 0x00e5ff) } },
+    vertexShader: ARC_VS, fragmentShader: ARC_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const line = new THREE.Line(g, m); line.renderOrder = 2; globe.add(line);
+});
+const cityObjs = [], cpos = [];
+Object.keys(CITIES).forEach((k, i) => {
+  const v = ll2v(CITIES[k][0], CITIES[k][1], RAD * 1.004); cpos.push(v.x, v.y, v.z);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, color: 0x7df3ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  s.position.copy(v); s.renderOrder = 3; globe.add(s);
+  cityObjs.push({ s, dir: v.clone().normalize(), off: i * .173 });
+});
+globe.add(makePoints(cpos, (y, c) => c.set(0xffffff), dotMat(isMobile ? 6 : 5.5, 1)));
+
+/* ---------- 星空 ---------- */
+const SN = isMobile ? 500 : 1100, starPos = new Float32Array(SN * 3);
+for (let i = 0; i < SN; i++) { const r = 30 + R() * 40, th = R() * 6.2832, ph = Math.acos(2 * R() - 1);
+  starPos.set([r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph), r * Math.sin(ph) * Math.sin(th)], i * 3); }
+const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ size: .35, map: sprite, color: 0x9aa4ff, transparent: true, opacity: .7, depthWrite: false, blending: THREE.AdditiveBlending }));
+scene.add(stars);
+
+/* ---------- 陸地點陣：讀世界地圖圖片作為陸地遮罩 ---------- */
+const MASK_URLS = [
+  'https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-water.png',
+  'https://unpkg.com/three-globe/example/img/earth-water.png'
+];
+function loadMask(urls) {
+  return new Promise((res, rej) => {
+    let i = 0;
+    const next = () => {
+      if (i >= urls.length) return rej();
+      const img = new Image(); img.crossOrigin = 'anonymous';
+      img.onload = () => res(img); img.onerror = () => { i++; next(); }; img.src = urls[i];
+    };
+    next(); setTimeout(rej, 6000);
   });
 }
-const arcPulses = window.__arcPulses; delete window.__arcPulses;
-const globeMats = [];
-globe.traverse(o => { if (o.material) globeMats.push([o.material, o.material.opacity]); });
-globe.position.set(isMobile ? 0 : 1.85, isMobile ? 1.15 : 0.12, 0);
-globe.rotation.z = 0.18;
-globe.scale.setScalar(isMobile ? 0.8 : 1);
-globeSpin.rotation.y = -1.9;
-let gVel = 0, gTilt = 0.32, gTiltT = 0.32, dragging = false, lastPX = 0, lastPY = 0;
+function maskFrom(img) {
+  const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H);
+  const d = x.getImageData(0, 0, W, H).data, v = new Uint8Array(W * H); let dark = 0;
+  for (let i = 0; i < W * H; i++) {
+    const l = d[i * 4 + 3] < 128 ? 255 : d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+    v[i] = l < 128 ? 1 : 0; dark += v[i];
+  }
+  const landIsDark = dark / (W * H) < .5;   // 陸地約佔 29%，少數那一邊就是陸地（自動判斷黑白極性）
+  return (lat, lon) => {
+    const u = Math.min(W - 1, Math.floor((lon + 180) / 360 * W)), t = Math.min(H - 1, Math.floor((90 - lat) / 180 * H));
+    return (v[t * W + u] === 1) === landIsDark;
+  };
+}
+const procLand = (lat, lon) => {   // 圖片載入失敗時的備用方案（程式生成的陸地色塊）
+  const p = lat * DEG, l = lon * DEG, x = Math.cos(p) * Math.sin(l), y = Math.sin(p), z = Math.cos(p) * Math.cos(l);
+  return Math.sin(x * 2.3 + 1.1) * Math.cos(y * 2.9 - .4) + Math.sin(z * 3.1 + x * 1.7) * .8 + Math.sin(y * 5.2 + z * 2.2) * .35 > .55;
+};
+function build(isLand) {
+  const M = isMobile ? 15000 : 30000, land = [], sea = [], ga = 2.399963229728653;   // 斐波那契球面均勻取點
+  for (let i = 0; i < M; i++) {
+    const y = 1 - 2 * (i + .5) / M, r = Math.sqrt(1 - y * y), th = i * ga;
+    const lat = Math.asin(y) / DEG, lon = ((th / DEG + 180) % 360 + 360) % 360 - 180;
+    if (isLand(lat, lon)) land.push(Math.sin(th) * r * RAD, y * RAD, Math.cos(th) * r * RAD);
+    else if (i % 3 === 0) sea.push(Math.sin(th) * r * RAD, y * RAD, Math.cos(th) * r * RAD);
+  }
+  globe.add(makePoints(sea, (y, c) => c.copy(cSea), dotMat(isMobile ? 1.5 : 1.3, .55)));
+  globe.add(makePoints(land, landCol, dotMat(isMobile ? 2.9 : 2.5, 1)));
+  gsap.to(U.uFade, { value: 1, duration: 1.8, ease: 'power2.out', delay: .3 });
+}
+loadMask(MASK_URLS).then(maskFrom).catch(() => procLand).then(build);
+
+/* ---------- 互動：自動旋轉 + 滑鼠拖動（帶慣性） ---------- */
+const AUTO = reduce ? 0 : 0.14;      // 自動旋轉速度（弧度/秒），約 45 秒一圈
+const REST_X = 0.3;                  // 鬆手後回到的傾斜角
+let rotY = -1.9, rotX = REST_X, spin = AUTO;   // 初始轉向亞洲
+let dragging = false, lastX = 0, lastY = 0, dX = 0, dY = 0, hinted = false;
+let prog = 0, sp = 0, mp = 0, mx = 0, my = 0;   // mp: 地球移動進度（第二屏才開始）
+ScrollTrigger.create({ start: 0, end: 'max', onUpdate: s => prog = s.progress });
+
+const blocked = t => t.closest && t.closest('a,button,input,textarea,select,nav,#modal,.card,.term,.btn,.skill-gallery');
 addEventListener('pointerdown', e => {
-  if (scrollY > innerHeight * .75) return;
-  if (e.target.closest('a,button,.card,#modal,nav')) return;
-  dragging = true; lastPX = e.clientX; lastPY = e.clientY;
+  if (e.pointerType === 'touch' || e.button !== 0 || blocked(e.target)) return;
+  if (e.clientX >= document.documentElement.clientWidth) return;   // 點在滾動條上不算
+  dragging = true; lastX = e.clientX; lastY = e.clientY; dX = dY = 0;
+  document.documentElement.classList.add('dragging');
+  if (!hinted) { hinted = true; gsap.to('.drag-hint', { opacity: 0, duration: .6 }); }
 });
 addEventListener('pointermove', e => {
+  mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5;
   if (!dragging) return;
-  const dx = e.clientX - lastPX, dy = e.clientY - lastPY;
-  lastPX = e.clientX; lastPY = e.clientY;
-  gVel = dx * 0.00045;
-  globeSpin.rotation.y += dx * 0.005;
-  gTiltT = Math.max(-.55, Math.min(.85, gTiltT + dy * 0.003));
+  dX += e.clientX - lastX; dY += e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
 });
-addEventListener('pointerup', () => dragging = false);
-addEventListener('pointercancel', () => dragging = false);
-const group = new THREE.Group(); group.add(pts); scene.add(group, globe);
+const endDrag = () => { if (!dragging) return; dragging = false; document.documentElement.classList.remove('dragging'); };
+addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag); addEventListener('blur', endDrag);
+addEventListener('selectstart', e => { if (dragging) e.preventDefault(); });
 
-let prog = 0, sp = 0, mx = 0, my = 0;
-ScrollTrigger.create({ start: 0, end: 'max', onUpdate: s => prog = s.progress });
-addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
-const smooth = t => t * t * (3 - 2 * t);
-const clock = new THREE.Clock();
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  U.uPR.value = renderer.getPixelRatio();
+});
+
+const clock = new THREE.Clock(); let tPrev = 0; const tv = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
-  const time = clock.getElapsedTime();
-  sp += (prog - sp) * 0.06;
-  const f = sp * (shapes.length - 1), a = Math.min(Math.floor(f), shapes.length - 2), t = smooth(f - a);
-  const A = shapes[a], B = shapes[a + 1];
-  for (let i = 0; i < cur.length; i++) cur[i] = A[i] + (B[i] - A[i]) * t;
-  geo.attributes.position.needsUpdate = true;
-  const spin = reduce ? 0 : time;
-  group.rotation.y = spin * 0.08 + mx * 0.9 + sp * 3.0;
-  group.rotation.x = my * 0.5 + Math.sin(spin * .2) * .1;
-  const hf = Math.min(1, scrollY / (innerHeight * .92));
-  if (!dragging) { globeSpin.rotation.y += (reduce ? 0 : 0.0016) + gVel; gVel *= .94; }
-  gTilt += (gTiltT - gTilt) * .06;
-  globeSpin.rotation.x = gTilt;
-  globe.visible = hf < 1;
-  if (globe.visible) {
-    globe.position.y = (isMobile ? 1.15 : 0.12) + hf * 2.4;
-    globe.position.x = (isMobile ? 0 : 1.85) + hf * 1.2;
-    const gOp = 1 - hf;
-    globeMats.forEach(([m, base]) => m.opacity = base * gOp);
-    arcPulses.forEach(({ curve, pulse, off }) => {
-      const t = (time * .07 + off) % 1;
-      pulse.position.copy(curve.getPoint(t));
-      pulse.material.opacity = .95 * gOp * Math.sin(t * Math.PI);
-    });
+  const time = clock.getElapsedTime(), dt = Math.min(time - tPrev, .05); tPrev = time;
+  sp += (prog - sp) * .06;
+  // 地球固定在第一屏旋轉；滾過第一屏（第二屏開始）才啟動左右移動
+  const maxY = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  const startY = innerHeight * .9;
+  const mTarget = Math.min(1, Math.max(0, (scrollY - startY) / Math.max(1, maxY - startY)));
+  mp += (mTarget - mp) * .06;
+
+  // 旋轉：拖動中跟手；鬆手後慣性滑行，再回到自動旋轉
+  if (dragging) {
+    const dr = dX * .0052, dp = dY * .0052; rotY += dr; rotX += dp; dX = dY = 0;
+    if (dt > 0) spin += (dr / dt - spin) * .3;
+  } else {
+    rotY += spin * dt;
+    spin += (AUTO - spin) * (1 - Math.exp(-dt * 1.2));
+    rotX += (REST_X - rotX) * (1 - Math.exp(-dt * .9));
   }
-  group.position.x = -1.55 * (1 - hf) * (isMobile ? .4 : 1);
-  pts.material.opacity = .14 + .76 * hf;
-  camera.position.x += (mx * 1.1 - camera.position.x) * .04;
-  camera.position.y += (-my * .8 - camera.position.y) * .04;
-  camera.position.z = 7.5 - Math.sin(sp * Math.PI) * 1.8;
+  spin = Math.max(-9, Math.min(9, spin));
+  rotX = Math.max(-1.15, Math.min(1.15, rotX));
+  globe.rotation.set(rotX, rotY, 0);
+
+  // 版面：第一屏地球固定靠右旋轉；第二屏起隨滾動左右移動；窄螢幕置中縮小
+  const halfH = Math.tan(camera.fov * DEG / 2) * camera.position.z, halfW = halfH * camera.aspect;
+  const wide = camera.aspect > 1.1, s0 = wide ? 1 : Math.min(1, camera.aspect * 1.05);
+  const xr = Math.max(0, halfW - RAD * s0 * 1.1) * .85;
+  holder.position.x += ((wide ? xr * Math.cos(mp * Math.PI * 3) : 0) - holder.position.x) * .08;
+  holder.position.y += ((wide ? 0 : halfH * .18) - holder.position.y) * .08;
+  holder.scale.setScalar(s0 * (1 + .06 * Math.sin(mp * Math.PI * 2)));
+  U.uG.value = 1 - .3 * Math.sin(Math.min(1, mp) * Math.PI);
+  U.uT.value = reduce ? 3 : time;
+
+  // 城市脈衝：只在正面顯示
+  cityObjs.forEach(c => {
+    tv.copy(c.dir).applyQuaternion(globe.quaternion);
+    const f = tv.z, vis = f > .12; c.s.visible = vis;
+    if (vis) { const ph = reduce ? .4 : (time * .55 + c.off) % 1;
+      c.s.scale.setScalar(.15 + ph * .9); c.s.material.opacity = (1 - ph) * Math.min(1, (f - .12) * 3) * .85 * U.uFade.value; }
+  });
+
+  stars.rotation.y = reduce ? 0 : time * .004; stars.rotation.x = mp * .4;
+  camera.position.x += (mx * .8 - camera.position.x) * .04;
+  camera.position.y += (-my * .6 - camera.position.y) * .04;
   camera.lookAt(0, 0, 0);
   renderer.render(scene, camera);
 });
@@ -835,6 +944,7 @@ addEventListener('keydown', e => {
 
 gsap.from('.card', { y: 80, opacity: 0, duration: 1, stagger: .08, ease: 'power3.out', scrollTrigger: { trigger: grid, start: 'top 85%' } });
 gsap.from('#skills .title', { y: 60, opacity: 0, duration: 1.1, ease: 'power3.out', scrollTrigger: { trigger: '#skills', start: 'top 75%' } });
+gsap.from('.skill-gallery figure', { y: 70, opacity: 0, duration: 1, stagger: .12, ease: 'power3.out', scrollTrigger: { trigger: '.skill-gallery', start: 'top 85%' } });
 
 /* ---------- System diagram ---------- */
 gsap.from('[data-sys]', { opacity: 0, y: 30, duration: .8, stagger: .15, ease: 'power3.out', scrollTrigger: { trigger: '.sys', start: 'top 80%' } });
