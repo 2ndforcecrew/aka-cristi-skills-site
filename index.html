@@ -110,6 +110,16 @@ h2.title{font-size:clamp(34px,6vw,92px);line-height:1.04;font-weight:700;letter-
 .card.wide{grid-column:1/-1}
 .card.wide .tag{color:var(--warn)}
 
+/* Skills gallery */
+.skill-gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-top:56px}
+.skill-gallery figure{position:relative;border-radius:24px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;background:rgba(10,10,18,.65)}
+.skill-gallery img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.skill-gallery figure:hover img{transform:scale(1.06)}
+.skill-gallery figcaption{position:absolute;left:0;right:0;bottom:0;padding:44px 22px 18px;font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.22em;background:linear-gradient(transparent,rgba(4,4,10,.9))}
+@media(max-width:700px){.skill-gallery{grid-template-columns:1fr}}
+#hero{cursor:grab}
+#hero:active{cursor:grabbing}
+
 /* System */
 .sys{margin-top:70px;display:flex;flex-direction:column;align-items:center;gap:18px}
 .node{padding:18px 34px;border-radius:16px;border:1px solid var(--line);background:rgba(10,10,18,.7);backdrop-filter:blur(14px);text-align:center;position:relative}
@@ -283,6 +293,12 @@ footer{position:relative;z-index:2;padding:12vh 0 6vh;overflow:hidden;border-top
   <section id="skills">
     <span class="eyebrow">03 / SKILLS</span>
     <h2 class="title">34 個原生 Skills，<br><span class="grad">同一安裝器，同一路由。</span></h2>
+    <div class="skill-gallery">
+      <figure><img src="images/skill-chef-orchestrator.webp" alt="CHEF Orchestrator" loading="lazy"><figcaption>CHEF ORCHESTRATOR · 總指揮</figcaption></figure>
+      <figure><img src="images/skill-visual-design.webp" alt="Visual Design" loading="lazy"><figcaption>VISUAL DESIGN · 視覺設計</figcaption></figure>
+      <figure><img src="images/skill-awwwards-web.webp" alt="Awwwards Web Design" loading="lazy"><figcaption>AWWWARDS WEB · 網頁設計</figcaption></figure>
+      <figure><img src="images/skill-engineering.webp" alt="Engineering Skills" loading="lazy"><figcaption>ENGINEERING × 25 · 工程技能</figcaption></figure>
+    </div>
     <div class="skill-grid" id="skillGrid"></div>
   </section>
 
@@ -434,8 +450,91 @@ const sprite = (() => { const c = document.createElement('canvas'); c.width = c.
   const g = x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'#fff'); g.addColorStop(.4,'rgba(255,255,255,.5)'); g.addColorStop(1,'rgba(255,255,255,0)');
   x.fillStyle = g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); })();
 const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: isMobile ? 0.07 : 0.055, map: sprite, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .9 }));
-const wire = new THREE.Mesh(new THREE.IcosahedronGeometry(1.4, 1), new THREE.MeshBasicMaterial({ color: 0x7c5cff, wireframe: true, transparent: true, opacity: .16 }));
-const group = new THREE.Group(); group.add(pts); scene.add(group, wire);
+/* ---------- Globe: dotted Earth, auto-rotate + drag ---------- */
+const LAND_B64 = 'AAAAAAAAAAAAAAAH/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf//Ab/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE//7/////wAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAfv/D////+AAAaeAAAAAAAfAAAAAAAAAAAAAAAAEMn/4/////8AAAfAAAAAAAAA8AAAAAAAAAAAAAADAAAfgH////+AAAGAAAAAAAAAMAAAAAAAAAAAAAAMyHGAAf////8AAAAAAAAD4AAB/4AAAAAAAAAAAAAAPhb/AAH///8AAAAAAAAcAAH//4AAfcAAAAAAAAAfAAOAAAD///8AAAAAAABwAA///4AAAAAAAAAAAAA97no/QAB///4AAAAAAADgDR/////gGAAAAgAAAAAaAOnA/AA///YAAAAAAADgO//////3/8AAAAB/4ACAf8cP/wB///gAAAAPwAAAPf////////8AAAD/gCABw3pxwP/gAA////+AA//8YgAAAAAAAAACAP8AAAAAfHQR2D/AAP////4AAGQAAwAAAAAAAAAAAB+AAAAAAAAD8A/AAf////wACGAABAAAAAAAAAAAAzwAAAAAAAAH8N/AH/4P//gMBwAAAAAAAAAAAAAAAAA////////uB8AfwAHgAA/n+///////////////8Aj///////+AA0APgAAAAD/P////////////////+AH///////4AOAAPgAAAAH+P///////////////fwAH/b/////4APgABgAAAAH+P//////////////g/AAA+gP////wAPiAAAAAAAH/D/////////////7jAAAAOAB////8AP/AAAAAAICeD////////////4AHAAAAKAAf////AP/gAAAAAcBMP////////////wAPAAAAwAAf////wP/gAAAAAMBYP////////////gAeAAAAAAAP////+//4AAAAA2BBf////////////gAeAAAAAAAX////+f/8AAAABvH//////////////6AcAAAAAAAD////+f/8AAAABvv//////////////+AIAAAAAAAD///////0AAAAAPf//////////////6AAAAAAAAAB//////4EAAAAAA///////////////7AAAAAAAAAAv/////uPAAAAAP///////////////6AAAAAAAAAAf/////8BAAAAAD///////////////yAAAAAAAAAAf//////AAAAAAB///2fx/////////wAAAAAAAAAAf/////7AAAAAAB/3/i/j/////////iAAAAAAAAAAf/////kAAAAAAD+z/gPj/////////DAAAAAAAAAAf/////AAAAAAA/xY/AHh////////4GAAAAAAAAAAf/////AAAAAAA/gM/nHw////////wAAAAAAAAAAAf////8AAAAAAA/BH8//5///////3gEAAAAAAAAAAf////4AAAAAAB+ACZ//x///////BgEAAAAAAAAAAP////4AAAAAAA+AMN//x///////ggIAAAAAAAAAAP////4AAAAAAAQ/gIU/////////ww4AAAAAAAAAAH////4AAAAAAAT/gEB/////////gz4AAAAAAAAAAD////wAAAAAAAf/AAB/////////wEgAAAAAAAAAAB////gAAAAAAA//gAB/////////wIAAAAAAAAAAAA///+AAAAAAAB//8cB/////////4IAAAAAAAAAAAAv//+AAAAAAAB///f//////////wAAAAAAAAAAAAAX/xCAAAAAAAB//////3///////4AAAAAAAAAAAAAX/gDAAAAAAAD////9/z///////4AAAAAAAAAAAAAb/gBAAAAAAAP////9/5///////wAAAAAAAAAAAAAB/gBAAAAAAAP////8/8P//////gAAAAAAAAAAAAAE/AAQAAAAAAf////+/8gP/////oAAAAAAAAAAAAAC/AAAAAAAAAf////+f/4H////+AAAAAAAAAAAAAAAfAFwAAAAAA//////P/4D//f/4AAAAAAAAAAAAAAAfhwYAAAAAA//////P/4C/8f+AAAAAAAAAAEAAAAAfhgAAAAAAAf/////H/wA/4P8gAAAAAAAAAAAAAAAPzgBwAAAAAf/////n/gA/wP8gAAAAAAAAAAAAAAAD/gAAAAAAAf/////j/AA/gH+AIAAAAAAAAAAAAAAA/AAAAAAAAf/////z8AA/AN/AYAAAAAAAAAAAAAAAD8AAAAAAA//////z4AAeAB/AIAAAAAAAAAAAAAAAB8AAAAAAA//////7gAAeAB/AMAAAAAAAAAAAAAAAAcAAAAAAA//////8AAAeABfAAAAAAAAAAAAAAAAAAMBQAAAAAf/////8MAAOABPAGAAAAAAAAAAAAAAAAMH/gAAAAP//////4AAMABGAEAAAAAAAAAAAAAAAAC3/gAAAAH//////4AAFABEABAAAAAAAAAAAAAAAABf/wAAAAH//////4AABAAAAHAAAAAAAAAAAAAAAAAP/4AAAAD//////wAABAAgBCAAAAAAAAAAAAAAAAAP//AAAAB+H////wAAAAEwDgAAAAAAAAAAAAAAAAAP//gAAAAAB////gAAAACQHAAAAAAAAAAAAAAAAAAP//wAAAAAA////gAAAADQPAAAAAAAAAAAAAAAAAAf//wAAAAAA////AAAAAB4/AAAAAAAAAAAAAAAAAA///wAAAAAA///+AAAAAAw/OgAAAAAAAAAAAAAAAA///4AAAAAB///8AAAAAAw/QAAAAAAAAAAAAAAAAA////AAAAAA///4AAAAAAYeYGQAAAAAAAAAAAAAAA////4AAAAA///wAAAAAAceYS8CAAAAAAAAAAAAAB////8AAAAAf//wAAAAAAMAQB/BAAAAAAAAAAAAAB/////AAAAAP//gAAAAAAEAUAfmAAAAAAAAAAAAAA/////AAAAAP//wAAAAAADQAAPwAAAAAAAAAAAAAA/////AAAAAP//wAAAAAAAcAAfwEAAAAAAAAAAAAAf////AAAAAP//wAAAAAAABBAGYAAAAAAAAAAAAAAf///+AAAAAP//wAAAAAAAAAAAMAAAAAAAAAAAAAAP///+AAAAAH//wAAAAAAAAAACAAAAAAAAAAAAAAAP///8AAAAAP//4IAAAAAAAAHiAAAAAAAAAAAAAAAH///8AAAAAP//4YAAAAAAAAPCAAAAAAAAAAAAAAAH///8AAAAAP//4YAAAAAAAB/DAAAA///////////8AAAD/AAAAf//x4AAAAAAAD/jAAAAAAAAAAAAAAAA///4AAAAAf//hwAAAAAAAH/3gAAAAAAAAAAAAAAAf//4AAAAAP//BwAAAAAAAH//gAAAAAAAAAAAAAAAf//4AAAAAP/+BwAAAAAAAP//wAAAAAAAAAAAAAAAf//wAAAAAP/+BwAAAAAAB///4AQAAAAAAAAAAAAAf//wAAAAAH/+DgAAAAAAH///8AIAAAAAAAAAAAAAf//AAAAAAH/+BgAAAAAAH///8AAAAAAAAAAAAAAA//8AAAAAAH/+BgAAAAAAH///+AAAAAAAAAAAAAAA//4AAAAAAH/4AAAAAAAAD////AAAAAAAAAAAAAAA//4AAAAAAD/4AAAAAAAAH////AAAAAAAAAAAAAAA//4AAAAAAD/4AAAAAAAAD////AAAAAAAAAAAAAAA//wAAAAAAB/wAAAAAAAAD////AAAAAAAAAAAAAAA//wAAAAAAB/wAAAAAAAAD////AAAAAAAAAAAAAAA//gAAAAAAA/gAAAAAAAAB/n/+AAAAAAAAAAAAAAA//AAAAAAAA/AAAAAAAAAB8B/+AAAAAAAAAAAAAAA//AAAAAAAAwAAAAAAAAADgAf8AAAAAAAAAAAAAAB/4AAAAAAAAAAAAAAAAAAAAAP8AAQAAAAAAAAAAAB/8AAAAAAAAAAAAAAAAAAAAAH8AAAAAAAAAAAAAAD/4AAAAAAAAAAAAAAAAAAAAAH4AAIAAAAAAAAAAAB/AAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAD/AAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAwAA4AAAAAAAAAAAB+AAAAAAAAAAAAAAAAAAAAAAAwAAgAAAAAAAAAAAB8AAAAAAAAAAAAAAAAAAAAAAAAADgAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAHwAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+const globe = new THREE.Group();
+const globeSpin = new THREE.Group();
+globe.add(globeSpin);
+const GR = 2.25;
+{
+  const bin = atob(LAND_B64);
+  const COLS = 240, ROWS = 120, LAT_TOP = 84, LAT_BOT = -60;
+  const pos = [], col = [];
+  const cc1 = new THREE.Color('#00e5ff'), cc2 = new THREE.Color('#7c5cff'), cc3 = new THREE.Color('#ff3df2'), tc = new THREE.Color();
+  let bit = 0;
+  for (let r = 0; r < ROWS; r++) {
+    const lat = (LAT_TOP - (r + .5) * (LAT_TOP - LAT_BOT) / ROWS) * Math.PI / 180;
+    for (let c = 0; c < COLS; c++, bit++) {
+      if (!((bin.charCodeAt(bit >> 3) >> (7 - (bit & 7))) & 1)) continue;
+      const lng = (-180 + (c + .5) * 360 / COLS) * Math.PI / 180;
+      pos.push(GR * Math.cos(lat) * Math.sin(lng), GR * Math.sin(lat), GR * Math.cos(lat) * Math.cos(lng));
+      const t = (Math.sin(lat) + 1) / 2;
+      (t < .5 ? tc.copy(cc3).lerp(cc2, t * 2) : tc.copy(cc2).lerp(cc1, (t - .5) * 2));
+      col.push(tc.r * 1.55, tc.g * 1.55, tc.b * 1.55);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+  const dots = new THREE.Points(g, new THREE.PointsMaterial({ size: isMobile ? 0.075 : 0.068, map: sprite, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 1 }));
+  globeSpin.add(dots);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(GR * 0.985, 48, 48), new THREE.MeshBasicMaterial({ color: 0x0d0d20, transparent: true, opacity: .88 }));
+  globeSpin.add(core);
+  const gc = document.createElement('canvas'); gc.width = gc.height = 256;
+  const gx = gc.getContext('2d');
+  const gg = gx.createRadialGradient(128, 128, 88, 128, 128, 128);
+  gg.addColorStop(0, 'rgba(124,92,255,0)'); gg.addColorStop(.72, 'rgba(124,92,255,.30)');
+  gg.addColorStop(.87, 'rgba(0,229,255,.16)'); gg.addColorStop(1, 'rgba(0,229,255,0)');
+  gx.fillStyle = gg; gx.fillRect(0, 0, 256, 256);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .9 }));
+  glow.scale.setScalar(GR * 2.8);
+  globe.add(glow);
+  const cities = { gz: [23.13, 113.26], hk: [22.32, 114.17], tyo: [35.68, 139.69], sin: [1.35, 103.82], syd: [-33.87, 151.21], lon: [51.51, -0.13], nyc: [40.71, -74.01], sfo: [37.77, -122.42], dxb: [25.2, 55.27], fra: [50.11, 8.68] };
+  const ll2v = (lat, lng, r) => { const la = lat * Math.PI / 180, lo = lng * Math.PI / 180;
+    return new THREE.Vector3(r * Math.cos(la) * Math.sin(lo), r * Math.sin(la), r * Math.cos(la) * Math.cos(lo)); };
+  window.__arcPulses = [];
+  const routes = [['gz','tyo'],['gz','sin'],['hk','syd'],['gz','dxb'],['dxb','lon'],['lon','nyc'],['sfo','tyo'],['sin','syd'],['fra','gz']];
+  routes.forEach(([a, b], i) => {
+    const va = ll2v(cities[a][0], cities[a][1], GR), vb = ll2v(cities[b][0], cities[b][1], GR);
+    const mid = va.clone().add(vb).multiplyScalar(.5).normalize().multiplyScalar(GR * (1.16 + va.distanceTo(vb) * .13));
+    const curve = new THREE.QuadraticBezierCurve3(va, mid, vb);
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(48)),
+      new THREE.LineBasicMaterial({ color: i % 2 ? 0xff3df2 : 0x00e5ff, transparent: true, opacity: .38, blending: THREE.AdditiveBlending, depthWrite: false }));
+    globeSpin.add(line);
+    const pulse = new THREE.Mesh(new THREE.SphereGeometry(.028, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95 }));
+    globeSpin.add(pulse);
+    window.__arcPulses.push({ curve, pulse, off: i / routes.length });
+  });
+  Object.values(cities).forEach(([lat, lng]) => {
+    const d = new THREE.Mesh(new THREE.SphereGeometry(.03, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9 }));
+    d.position.copy(ll2v(lat, lng, GR * 1.005));
+    globeSpin.add(d);
+  });
+}
+const arcPulses = window.__arcPulses; delete window.__arcPulses;
+const globeMats = [];
+globe.traverse(o => { if (o.material) globeMats.push([o.material, o.material.opacity]); });
+globe.position.set(isMobile ? 0 : 1.85, isMobile ? 1.15 : 0.12, 0);
+globe.rotation.z = 0.18;
+globe.scale.setScalar(isMobile ? 0.8 : 1);
+globeSpin.rotation.y = -1.9;
+let gVel = 0, gTilt = 0.32, gTiltT = 0.32, dragging = false, lastPX = 0, lastPY = 0;
+addEventListener('pointerdown', e => {
+  if (scrollY > innerHeight * .75) return;
+  if (e.target.closest('a,button,.card,#modal,nav')) return;
+  dragging = true; lastPX = e.clientX; lastPY = e.clientY;
+});
+addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastPX, dy = e.clientY - lastPY;
+  lastPX = e.clientX; lastPY = e.clientY;
+  gVel = dx * 0.00045;
+  globeSpin.rotation.y += dx * 0.005;
+  gTiltT = Math.max(-.55, Math.min(.85, gTiltT + dy * 0.003));
+});
+addEventListener('pointerup', () => dragging = false);
+addEventListener('pointercancel', () => dragging = false);
+const group = new THREE.Group(); group.add(pts); scene.add(group, globe);
 
 let prog = 0, sp = 0, mx = 0, my = 0;
 ScrollTrigger.create({ start: 0, end: 'max', onUpdate: s => prog = s.progress });
@@ -453,8 +552,24 @@ renderer.setAnimationLoop(() => {
   const spin = reduce ? 0 : time;
   group.rotation.y = spin * 0.08 + mx * 0.9 + sp * 3.0;
   group.rotation.x = my * 0.5 + Math.sin(spin * .2) * .1;
-  wire.rotation.x = spin * .12; wire.rotation.y = spin * .09 + sp * 4;
-  wire.scale.setScalar(1 + Math.sin(sp * Math.PI) * 1.2);
+  const hf = Math.min(1, scrollY / (innerHeight * .92));
+  if (!dragging) { globeSpin.rotation.y += (reduce ? 0 : 0.0016) + gVel; gVel *= .94; }
+  gTilt += (gTiltT - gTilt) * .06;
+  globeSpin.rotation.x = gTilt;
+  globe.visible = hf < 1;
+  if (globe.visible) {
+    globe.position.y = (isMobile ? 1.15 : 0.12) + hf * 2.4;
+    globe.position.x = (isMobile ? 0 : 1.85) + hf * 1.2;
+    const gOp = 1 - hf;
+    globeMats.forEach(([m, base]) => m.opacity = base * gOp);
+    arcPulses.forEach(({ curve, pulse, off }) => {
+      const t = (time * .07 + off) % 1;
+      pulse.position.copy(curve.getPoint(t));
+      pulse.material.opacity = .95 * gOp * Math.sin(t * Math.PI);
+    });
+  }
+  group.position.x = -1.55 * (1 - hf) * (isMobile ? .4 : 1);
+  pts.material.opacity = .14 + .76 * hf;
   camera.position.x += (mx * 1.1 - camera.position.x) * .04;
   camera.position.y += (-my * .8 - camera.position.y) * .04;
   camera.position.z = 7.5 - Math.sin(sp * Math.PI) * 1.8;
