@@ -160,12 +160,13 @@ html.dragging,html.dragging *{cursor:grabbing!important;user-select:none!importa
 .b.x{background:rgba(255,84,112,.12);color:var(--bad)}
 
 /* Visitor map strip */
-.vstrip{margin-top:56px;border:1px solid var(--line);border-radius:24px;background:rgba(10,10,18,.65);backdrop-filter:blur(16px);padding:clamp(22px,3.5vw,40px);display:grid;grid-template-columns:280px 1fr;gap:clamp(24px,4vw,56px);align-items:center;overflow:hidden;position:relative}
+.vtitle{font-size:clamp(26px,3vw,40px);font-weight:700;letter-spacing:-.02em;margin-top:14px}
+.vstrip{margin-top:36px;max-width:1320px;border:1px solid var(--line);border-radius:24px;background:rgba(10,10,18,.65);backdrop-filter:blur(16px);padding:clamp(22px,3vw,36px);display:grid;grid-template-columns:330px 1fr;gap:clamp(24px,3.5vw,48px);align-items:center;overflow:hidden;position:relative}
 .vstrip::before{content:"";position:absolute;inset:0;background:radial-gradient(560px circle at 78% 20%,rgba(124,92,255,.16),transparent 55%);pointer-events:none}
 .vstats{display:grid;grid-template-columns:1fr 1fr;gap:26px 18px;position:relative}
-.vstat .num{font-size:clamp(34px,3.6vw,52px);font-weight:700;line-height:1;letter-spacing:-.02em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
-.vstat .lab{margin-top:8px;font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.22em;color:var(--mute)}
-.vlatest{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);font-weight:300;border-top:1px solid var(--line);padding-top:18px}
+.vstat .num{font-size:clamp(44px,4.2vw,62px);font-weight:700;line-height:1;letter-spacing:-.02em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.vstat .lab{margin-top:10px;font-size:14px;letter-spacing:.14em;color:var(--mute)}
+.vlatest{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mute);font-weight:300;border-top:1px solid var(--line);padding-top:18px}
 .vlatest i{flex:none;width:9px;height:9px;border-radius:50%;background:#ff2d55;box-shadow:0 0 12px #ff2d55;animation:vpulse 1.8s ease-out infinite}
 @keyframes vpulse{0%{box-shadow:0 0 0 0 rgba(255,45,85,.55)}100%{box-shadow:0 0 0 14px rgba(255,45,85,0)}}
 .vmap{position:relative;min-width:0}
@@ -389,7 +390,7 @@ footer{position:relative;z-index:2;padding:12vh 0 6vh;overflow:hidden;border-top
   <!-- VISITORS -->
   <section id="visitors">
     <span class="eyebrow">06 / VISITORS</span>
-    <h2 class="title">來訪統計</h2>
+    <h2 class="vtitle">來訪統計</h2>
     <div class="vstrip">
       <div class="vstats">
         <div class="vstat"><div class="num" id="vVisitors">–</div><div class="lab">總來訪人數</div></div>
@@ -399,7 +400,7 @@ footer{position:relative;z-index:2;padding:12vh 0 6vh;overflow:hidden;border-top
         <div class="vlatest"><i></i><span id="vLatest">正在載入來訪記錄…</span></div>
       </div>
       <div class="vmap">
-        <canvas id="vMap" width="1200" height="560" aria-label="來訪者世界地圖"></canvas>
+        <canvas id="vMap" width="1200" height="500" aria-label="來訪者世界地圖"></canvas>
         <div class="vnote">RED DOT = VISITOR CITY · 只記錄地方，不存 IP</div>
       </div>
     </div>
@@ -1077,45 +1078,48 @@ addEventListener('load', () => ScrollTrigger.refresh());
   const $ = id => document.getElementById(id);
   const canvas = $('vMap'); if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  let landFn = null, data = null, pulseT = 0, raf = 0, visible = false;
+  let data = null, pulseT = 0, raf = 0, visible = false;
+
+  const LAND_B64 = 'AAAAAAAAAADwAA/6gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//h///7HAAAAAAAQAAAAAAAAAAAAAAAAAAAAL//w////9AAAL4AAAAAAbgAAAAAAAAAAAAAAGOyfz/////AAAAoAAAAAAADgAAAAAAAAAAAAAcIDH8H////wAAAIAAAADAAAOAAAAAAAAAAAAAA/pb/AAf///AAAAAAAAcAAH//gAH0AAAAAAAAB8CdyYAB///8AAAAAAAMAAH//KCAEAAAAAAAAAd/xh/4AH//+AAAAAAADAO8////8B2AAAAA/wAIA/jj34Af/+gAAAAfAABB3////////wAEA/////2Q3uHgA//4AAAD//gAf2v//////////4D////////wfgf/wAAAAf//L//n//////////75////59//gBkD/gD+AAH56P//////////////AA///+fv7zQfAP4AHAAA/f7//////////////wA/////v/8EUwA+AAAAB/H/f////////////n8AH/3/////AD4ADwAAAAP4+f////////////B8AAPgB//+/wAfMAAAAAAB/j////////////gQgAAAKAD///fgB/wAAAAA4A4v///////////wAcAAAMAAP//v/gf/AAAAADAQH///////////4AHgAAAAAAf/9//n/8AAAABsCn/////////f/fAA4AAAAAAB///f8//4AAAANz//////////3///gGAAAAAAAH//////9AAAAAO//////////////0AAAAAAAAAv//3//gYAAAAAv//7//////////+wAAAAAAAAB///5/+DgAAAAP//////////////0AAAAAAAAAP///3//AAAAAAe///f57/1/////8AAAAAAAAAB///9H+gAAAAAD/P8T8+//3/////EAAAAAAAAAP///v+AAAAAAP4M/gHj////////hwAAAAAAAAB/////wAAAAAB/Ax84ef///////gAAAAAAAAAAP////4AAAAAAPgRM//x//////84BAAAAAAAAAA/////AAAAAAB8AIH/+P///+//BgIAAAAAAAAAH////wAAAAAACHwEf/5//////+MGAAAAAAAAAAf///+AAAAAAAb+AIX////////gmgAAAAAAAAAA////AAAAAAAH/wAA////////+AgAAAAAAAAAAD///wAAAAAAB//xwP////////4IAAAAAAAAAAAX//eAAAAAAAf//v/////////+AAAAAAAAAAAABf+AQAAAAAAD/////+///////wAAAAAAAAAAAAJ/gCAAAAAAB////+/x//////+AAAAAAAAAAAAAv8AAAAAAAAf////z/l//////gAAAAAAAAAAAACfAAAAAAAAD/////f/gP////4AAAAAAAAAAAAAD4AYAAAAAA/////5//A//v/8AAAAAAAAAAAAAAPhgQAAAAAH/////v/wB/x/wAAAAAAAAAAAAAAB8MAYAAAAA/////8/+AP8H+wAAAAAAAAAAAAAAD/AAAAAAAD/////z/AB/AfwBAAAAAAAAAAAAAAG4AAAAAAA/////+fgAPgE/AYAAAAAAAAAAAAAAD4AAAAAAH/////7wAA8AH8BAAAAAAAAAAAAAAADAAAAAAA//////gAAHgIvgAAAAAAAAAAAAAAAAIHgAAAAH/////+IAAYAE4AQAAAAAAAAAAAAAAAhvwAAAAP//////AADAAiAgAAAAAAAAAAAAAAACP/gAAAB//////4AAEAEAA4AAAAAAAAAAAAAAAD/8AAAAD/f///+AAAAAQBCAAAAAAAAAAAAAAAAf/uAAAAIB////wAAAAbAYAAAAAAAAAAAAAAAAD//4AAAAAB///8AAAABoHAAAAAAAAAAAAAAAAA///AAAAAAP//+AAAAAGj4EAAAAAAAAAAAAAAQP//0AAAAAD//PgAAAAAYfAgAAAAAAAAAAAAAAB///8AAAAAf/74AAAAAHzzQsAAAAAAAAAAAAAAP///8AAAAB///AAAAAAOKZH8EAAAAAAAAAAAAB////wAAAAH//wAAAAAAwCAH4gAAAAAAAAAAAAP////gAAAA//+AAAAAABAACfgAAAAAAAAAAAAA////8AAAAD/3wAAAAAADgADkAAAAAAAAAAAAAD///3AAAAAf/+AAAAAAAASAAQIAAAAAAAAAAAAf///wAAAAD//4AAAAAAAAAAgAAAAAAAAAAAAAB///+AAAAAf//BAAAAAAAAPEAAAAAAAAAAAAAAP///gAAAAH/+4YAAAAAAAPwwAAAAAAAAAAAAAA///8AAAAA///HAAAAAAAD/GAAAAAAAAAAAAAAB///gAAAAH//hwAAAAAAA//4AACAAAAAAAAAAAH//8AAAAA//4OAAAAAAAP//AAAAAAAAAAAAAAA///AAAAAD/+BwAAAAAAP//+AIAAAAAAAAAAAAH//wAAAAAf/4cAAAAAAD///wAAAAAAAAAAAAAB//4AAAAAD//BgAAAAAA////AAAAAAAAAAAAAAP/8AAAAAAP/gAAAAAAAD///8AAAAAAAAAAAAAB//gAAAAAB/8AAAAAAAAf///gAAAAAAAAAAAAAP/8AAAAAAH/AAAAAAAAD///8AAAAAAAAAAAAAB/+AAAAAAA/4AAAAAAAAf///gAAAAAAAAAAAAAP/wAAAAAAD+AAAAAAAAB/D/8AAAAAAAAAAAAAB/8AAAAAAAfAAAAAAAAAPgL/AAAAAAAAAAAAAAf+AAAAAAAAAAAAAAAAAAAAf4AAAAAAAAAAAAAD/wAAAAAAAAAAAAAAAAAAAB+AAIAAAAAAAAAAAf8AAAAAAAAAAAAAAAAAAAADAAAwAAAAAAAAAAD+AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAA/AAAAAAAAAAAAAAAAAAAAABgACAAAAAAAAAAAD4AAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAeAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAANgAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAABeAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  const COLS = 225, ROWS = 88, LAT_TOP = 84, LAT_BOT = -58;
+  const landBits = (() => { const s = atob(LAND_B64), a = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; })();
+  const isLandDot = (c, r) => { const i = r * COLS + c; return (landBits[i >> 3] >> (7 - (i & 7))) & 1; };
+  const projX = lon => (lon + 180) / 360 * canvas.width;
+  const projY = lat => (LAT_TOP - lat) / (LAT_TOP - LAT_BOT) * canvas.height;
 
   function draw() {
     const W = canvas.width, H = canvas.height;
     ctx.clearRect(0, 0, W, H);
-    if (landFn) {
-      const step = 7;
-      for (let y = step / 2; y < H; y += step) {
-        const lat = 90 - y / H * 180;
-        if (lat < -58) continue;                       // 砍掉南極洲，橫條更乾淨
-        for (let x = step / 2; x < W; x += step) {
-          const lon = x / W * 360 - 180;
-          if (!landFn(lat, lon)) continue;
-          const t = (lon + 180) / 360;
-          ctx.fillStyle = `rgba(${Math.round(0 + 124 * t)},${Math.round(229 - 137 * t)},255,.5)`;
-          ctx.beginPath(); ctx.arc(x, y, 1.7, 0, 6.2832); ctx.fill();
-        }
+    const cw = W / COLS, ch = H / ROWS;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!isLandDot(c, r)) continue;
+        const t = c / COLS;
+        ctx.fillStyle = `rgba(${Math.round(124 * t)},${Math.round(229 - 137 * t)},255,.55)`;
+        ctx.beginPath(); ctx.arc((c + .5) * cw, (r + .5) * ch, 2, 0, 6.2832); ctx.fill();
       }
     }
     if (data && data.points) {
       for (const pt of data.points) {
         if (pt.lat == null || pt.lon == null) continue;
-        const x = (pt.lon + 180) / 360 * W, y = (90 - pt.lat) / 180 * H;
-        const r = Math.min(9, 3 + Math.sqrt(pt.n) * 1.6);
+        const x = projX(pt.lon), y = projY(pt.lat);
+        const r = Math.min(10, 3.5 + Math.sqrt(pt.n) * 1.7);
         ctx.save();
-        ctx.shadowColor = '#ff2d55'; ctx.shadowBlur = 16;
+        ctx.shadowColor = '#ff2d55'; ctx.shadowBlur = 18;
         ctx.fillStyle = '#ff2d55';
         ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
         ctx.restore();
         ctx.fillStyle = '#fff';
-        ctx.beginPath(); ctx.arc(x, y, Math.max(1.4, r * .38), 0, 6.2832); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, Math.max(1.5, r * .38), 0, 6.2832); ctx.fill();
       }
       const L = data.latest;
       if (L && L.lat != null) {
-        const x = (L.lon + 180) / 360 * W, y = (90 - L.lat) / 180 * H;
+        const x = projX(L.lon), y = projY(L.lat);
         const ph = (pulseT % 1800) / 1800;
         ctx.strokeStyle = `rgba(255,45,85,${(1 - ph) * .8})`;
         ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(x, y, 6 + ph * 26, 0, 6.2832); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, 7 + ph * 28, 0, 6.2832); ctx.stroke();
       }
     }
   }
@@ -1126,7 +1130,7 @@ addEventListener('load', () => ScrollTrigger.refresh());
     if (visible) raf = requestAnimationFrame(loop); else draw();
   }, { threshold: .05 }).observe(canvas);
 
-  loadMask(MASK_URLS).then(maskFrom).catch(() => procLand).then(fn => { landFn = fn; draw(); });
+  draw();
 
   function render(d) {
     data = d;
@@ -1154,9 +1158,12 @@ addEventListener('load', () => ScrollTrigger.refresh());
     ? fetch(API + '/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ vid, site: location.hostname }) })
     : fetch(API + '/stats');
-  req.then(r => r.json()).then(render).catch(() => {
-    $('vLatest').textContent = '統計暫時載入不到';
-  });
+  const load = () => req.then(r => r.json()).then(render);
+  load().catch(() => setTimeout(() => {
+    fetch(API + '/stats').then(r => r.json()).then(render).catch(() => {
+      $('vLatest').textContent = '統計暫時載入不到';
+    });
+  }, 3000));
 })();
 </script>
 </body>
