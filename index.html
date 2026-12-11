@@ -161,7 +161,7 @@ html.dragging,html.dragging *{cursor:grabbing!important;user-select:none!importa
 
 /* Visitor map strip */
 .vtitle{font-size:clamp(26px,3vw,40px);font-weight:700;letter-spacing:-.02em;margin-top:14px}
-.vstrip{margin-top:36px;max-width:1320px;border:1px solid var(--line);border-radius:24px;background:rgba(10,10,18,.65);backdrop-filter:blur(16px);padding:clamp(22px,3vw,36px);display:grid;grid-template-columns:330px 1fr;gap:clamp(24px,3.5vw,48px);align-items:center;overflow:hidden;position:relative}
+.vstrip{margin-top:36px;max-width:1460px;border:1px solid var(--line);border-radius:24px;background:rgba(10,10,18,.65);backdrop-filter:blur(16px);padding:clamp(22px,3vw,36px);display:grid;grid-template-columns:310px minmax(0,1fr) 340px;gap:clamp(24px,3.5vw,48px);align-items:center;overflow:hidden;position:relative}
 .vstrip::before{content:"";position:absolute;inset:0;background:radial-gradient(560px circle at 78% 20%,rgba(124,92,255,.16),transparent 55%);pointer-events:none}
 .vstats{display:grid;grid-template-columns:1fr 1fr;gap:26px 18px;position:relative}
 .vstat .num{font-size:clamp(44px,4.2vw,62px);font-weight:700;line-height:1;letter-spacing:-.02em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
@@ -170,10 +170,31 @@ html.dragging,html.dragging *{cursor:grabbing!important;user-select:none!importa
 .vlatest i{flex:none;width:9px;height:9px;border-radius:50%;background:#ff2d55;box-shadow:0 0 12px #ff2d55;animation:vpulse 1.8s ease-out infinite}
 @keyframes vpulse{0%{box-shadow:0 0 0 0 rgba(255,45,85,.55)}100%{box-shadow:0 0 0 14px rgba(255,45,85,0)}}
 .vmap{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center}
-.vmap canvas{display:block;width:min(100%,520px);aspect-ratio:1;height:auto;cursor:grab;touch-action:none}
+.vmap canvas{display:block;width:min(100%,500px);aspect-ratio:1;height:auto;cursor:grab;touch-action:none}
 .vmap canvas:active{cursor:grabbing}
 .vmap .vnote{margin-top:10px;font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.2em;color:var(--mute);text-align:right}
-@media(max-width:900px){.vstrip{grid-template-columns:1fr}}
+@media(max-width:1180px){.vstrip{grid-template-columns:1fr 1fr}.vbook{grid-column:1/-1}}
+@media(max-width:760px){.vstrip{grid-template-columns:1fr}}
+/* Guestbook */
+.vbook{position:relative;min-width:0;display:flex;flex-direction:column;gap:14px}
+.vbook h3{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.vbook h3 span{display:block;margin-top:5px;font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:400;letter-spacing:.22em;color:var(--mute)}
+.vbook label{display:block;font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.22em;color:var(--mute);margin-bottom:7px}
+.vbook input,.vbook textarea{width:100%;box-sizing:border-box;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:11px 14px;color:var(--ink);font:inherit;font-size:14px;outline:none;transition:border-color .25s,background .25s;resize:vertical}
+.vbook input:focus,.vbook textarea:focus{border-color:rgba(0,229,255,.55);background:rgba(0,229,255,.04)}
+.vbook .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vbook button{align-self:flex-start;border:0;border-radius:999px;padding:11px 26px;background:var(--grad);color:#06060a;font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:transform .2s,opacity .2s}
+.vbook button:hover{transform:translateY(-1px)}
+.vbook button:disabled{opacity:.55;cursor:wait;transform:none}
+.vbook .vmsg{font-size:13px;color:var(--mute);min-height:18px}
+.vbook .vmsg.ok{color:var(--ok)}.vbook .vmsg.err{color:var(--bad)}
+.vlist{display:flex;flex-direction:column;gap:10px;max-height:264px;overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+.vitem{border:1px solid var(--line);border-radius:14px;padding:12px 15px;background:rgba(255,255,255,.025)}
+.vitem .vh{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.vitem .vn{font-size:14px;font-weight:600}
+.vitem .vt{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--mute);white-space:nowrap}
+.vitem .vb{margin-top:6px;font-size:14px;font-weight:300;color:#d6d6e8;line-height:1.65;word-break:break-word;white-space:pre-wrap}
+.vempty{font-size:13px;color:var(--mute);font-weight:300}
 
 /* Footer */
 footer{position:relative;z-index:2;padding:12vh 0 6vh;overflow:hidden;border-top:1px solid var(--line)}
@@ -417,6 +438,18 @@ footer{position:relative;z-index:2;padding:12vh 0 6vh;overflow:hidden;border-top
       <div class="vmap">
         <canvas id="vMap" width="640" height="640" data-lenis-prevent aria-label="來訪者地球，可拖動旋轉、滾輪放大"></canvas>
         <div class="vnote">拖動旋轉 · 滾輪／雙指放大 · 紅點 = 來訪城市</div>
+      </div>
+      <div class="vbook">
+        <h3>留言板<span>GUESTBOOK · 郵件不會公開</span></h3>
+        <div class="row2">
+          <div><label for="gName">姓名</label><input id="gName" maxlength="40" placeholder="你的名字" autocomplete="name"></div>
+          <div><label for="gEmail">郵件</label><input id="gEmail" type="email" maxlength="120" placeholder="you@example.com" autocomplete="email"></div>
+        </div>
+        <div><label for="gText">留言</label><textarea id="gText" rows="3" maxlength="600" placeholder="留句話給 AKA.CRISTI…"></textarea></div>
+        <input id="gSite" type="text" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0" aria-hidden="true">
+        <button id="gSend" type="button">送出留言</button>
+        <div class="vmsg" id="gMsg" role="status"></div>
+        <div class="vlist" id="gList" data-lenis-prevent><div class="vempty">正在載入留言…</div></div>
       </div>
     </div>
   </section>
@@ -1246,6 +1279,38 @@ addEventListener('load', () => ScrollTrigger.refresh());
       $('vLatest').textContent = '統計暫時載入不到';
     });
   }, 3000));
+
+  /* 留言板 */
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function renderMessages(list) {
+    const box = $('gList'); if (!box) return;
+    if (!list || !list.length) { box.innerHTML = '<div class="vempty">暫時未有留言，來做第一個。</div>'; return; }
+    box.innerHTML = list.map(m => {
+      const d = new Date(m.ts + 8 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+      return `<div class="vitem"><div class="vh"><span class="vn">${esc(m.name)}</span><span class="vt">${d}</span></div><div class="vb">${esc(m.message)}</div></div>`;
+    }).join('');
+  }
+  fetch(API + '/messages').then(r => r.json()).then(d => renderMessages(d.messages))
+    .catch(() => { const b = $('gList'); if (b) b.innerHTML = '<div class="vempty">留言暫時載入不到。</div>'; });
+  const sendBtn = $('gSend');
+  if (sendBtn) sendBtn.addEventListener('click', async () => {
+    const msg = $('gMsg');
+    const name = $('gName').value.trim(), email = $('gEmail').value.trim(), text = $('gText').value.trim();
+    if (!name || !email || !text) { msg.textContent = '姓名、郵件、留言都要填。'; msg.className = 'vmsg err'; return; }
+    sendBtn.disabled = true; msg.textContent = '送出中…'; msg.className = 'vmsg';
+    try {
+      const r = await fetch(API + '/message', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, message: text, website: $('gSite').value }) });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error || '送出失敗');
+      $('gText').value = '';
+      msg.textContent = '留言收到，多謝你。'; msg.className = 'vmsg ok';
+      renderMessages(d.messages);
+    } catch (e) {
+      msg.textContent = e.message || '送出失敗，稍後再試。'; msg.className = 'vmsg err';
+    } finally { sendBtn.disabled = false; }
+  });
 })();
 </script>
 </body>
