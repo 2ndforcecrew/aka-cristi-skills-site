@@ -513,6 +513,7 @@ atmos.renderOrder = 0; holder.add(atmos);
     const a = ll2v(-90 + k * 3.75, lon, r), b = ll2v(-90 + (k + 1) * 3.75, lon, r); g.push(a.x, a.y, a.z, b.x, b.y, b.z); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(g), 3));
   const m = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x7c5cff, transparent: true, opacity: .07, blending: THREE.AdditiveBlending, depthWrite: false }));
+  window.__gratMat = m.material;
   globe.add(m);
 })();
 
@@ -559,6 +560,33 @@ for (let i = 0; i < SN; i++) { const r = 30 + R() * 40, th = R() * 6.2832, ph = 
 const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
 const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ size: .35, map: sprite, color: 0x9aa4ff, transparent: true, opacity: .7, depthWrite: false, blending: THREE.AdditiveBlending }));
 scene.add(stars);
+
+/* ---------- 粒子變形（第一版效果）：第二屏起出現，隨滾動變形 ---------- */
+const PN = isMobile ? 2200 : 5500;
+const pGen = fn => { const a = new Float32Array(PN * 3); for (let i = 0; i < PN; i++) fn(i, a); return a; };
+const shapes = [
+  pGen((i, a) => { const y = 1 - (i / (PN - 1)) * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963;
+    a[i*3] = Math.cos(th) * r * 2.6; a[i*3+1] = y * 2.6; a[i*3+2] = Math.sin(th) * r * 2.6; }),
+  pGen((i, a) => { const u = R() * 6.2832, v = R() * 6.2832, Rr = 2.5, r = 0.85;
+    a[i*3] = (Rr + r * Math.cos(v)) * Math.cos(u); a[i*3+1] = r * Math.sin(v) * 1.2; a[i*3+2] = (Rr + r * Math.cos(v)) * Math.sin(u); }),
+  pGen((i, a) => { const f = (R() * 6) | 0, s = 2.1, p = [(R()-.5)*2*s, (R()-.5)*2*s], k = f % 2 ? s : -s;
+    const c = f < 2 ? [k, p[0], p[1]] : f < 4 ? [p[0], k, p[1]] : [p[0], p[1], k];
+    a[i*3] = c[0]; a[i*3+1] = c[1]; a[i*3+2] = c[2]; }),
+  pGen((i, a) => { const rad = Math.pow(R(), 0.6) * 4.2, ang = rad * 1.5 + ((i % 3) * 2.094) + R() * 0.35;
+    a[i*3] = Math.cos(ang) * rad; a[i*3+1] = (R() - .5) * 0.3 * (1 + rad * .2); a[i*3+2] = Math.sin(ang) * rad; })
+];
+const cur = new Float32Array(shapes[0]);
+const pColors = new Float32Array(PN * 3);
+for (let i = 0; i < PN; i++) {
+  const t = i / PN; (t < .5 ? tc.copy(cHi).lerp(cLo, t * 2) : tc.copy(cLo).lerp(cMg, (t - .5) * 2));
+  pColors.set([tc.r, tc.g, tc.b], i * 3);
+}
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(cur, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
+const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: isMobile ? 0.085 : 0.072, map: sprite, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+const pGroup = new THREE.Group(); pGroup.add(pts); pGroup.visible = false; scene.add(pGroup);
+const smooth = t => t * t * (3 - 2 * t);
 
 /* ---------- 陸地點陣：讀世界地圖圖片作為陸地遮罩 ---------- */
 const MASK_URLS = [
@@ -613,11 +641,12 @@ const AUTO = reduce ? 0 : 0.14;      // 自動旋轉速度（弧度/秒），約
 const REST_X = 0.3;                  // 鬆手後回到的傾斜角
 let rotY = -1.9, rotX = REST_X, spin = AUTO;   // 初始轉向亞洲
 let dragging = false, lastX = 0, lastY = 0, dX = 0, dY = 0, hinted = false;
-let prog = 0, sp = 0, mp = 0, mx = 0, my = 0;   // mp: 地球移動進度（第二屏才開始）
+let prog = 0, sp = 0, hfs = 0, mx = 0, my = 0;   // hfs: 第一屏淡出進度（地球消失、粒子出現）
 ScrollTrigger.create({ start: 0, end: 'max', onUpdate: s => prog = s.progress });
 
 const blocked = t => t.closest && t.closest('a,button,input,textarea,select,nav,#modal,.card,.term,.btn,.skill-gallery');
 addEventListener('pointerdown', e => {
+  if (scrollY > innerHeight * .75) return;   // 地球已消失，不攔截拖動
   if (e.pointerType === 'touch' || e.button !== 0 || blocked(e.target)) return;
   if (e.clientX >= document.documentElement.clientWidth) return;   // 點在滾動條上不算
   dragging = true; lastX = e.clientX; lastY = e.clientY; dX = dY = 0;
@@ -642,11 +671,9 @@ const clock = new THREE.Clock(); let tPrev = 0; const tv = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
   const time = clock.getElapsedTime(), dt = Math.min(time - tPrev, .05); tPrev = time;
   sp += (prog - sp) * .06;
-  // 地球固定在第一屏旋轉；滾過第一屏（第二屏開始）才啟動左右移動
-  const maxY = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-  const startY = innerHeight * .9;
-  const mTarget = Math.min(1, Math.max(0, (scrollY - startY) / Math.max(1, maxY - startY)));
-  mp += (mTarget - mp) * .06;
+  // 地球只在第一屏：滾向第二屏時淡出消失，粒子變形同時淡入；滾回頂部地球回來
+  const hf = Math.min(1, Math.max(0, scrollY / (innerHeight * .92)));
+  hfs += (hf - hfs) * .08;
 
   // 旋轉：拖動中跟手；鬆手後慣性滑行，再回到自動旋轉
   if (dragging) {
@@ -661,25 +688,41 @@ renderer.setAnimationLoop(() => {
   rotX = Math.max(-1.15, Math.min(1.15, rotX));
   globe.rotation.set(rotX, rotY, 0);
 
-  // 版面：第一屏地球固定靠右旋轉；第二屏起隨滾動左右移動；窄螢幕置中縮小
+  // 版面：地球固定在第一屏（寬螢幕靠右、窄螢幕置中），不隨滾動左右移動
   const halfH = Math.tan(camera.fov * DEG / 2) * camera.position.z, halfW = halfH * camera.aspect;
   const wide = camera.aspect > 1.1, s0 = wide ? 1 : Math.min(1, camera.aspect * 1.05);
   const xr = Math.max(0, halfW - RAD * s0 * 1.1) * .85;
-  holder.position.x += ((wide ? xr * Math.cos(mp * Math.PI * 3) : 0) - holder.position.x) * .08;
-  holder.position.y += ((wide ? 0 : halfH * .18) - holder.position.y) * .08;
-  holder.scale.setScalar(s0 * (1 + .06 * Math.sin(mp * Math.PI * 2)));
-  U.uG.value = 1 - .3 * Math.sin(Math.min(1, mp) * Math.PI);
+  holder.position.x += ((wide ? xr : 0) - holder.position.x) * .08;
+  holder.position.y += (((wide ? 0 : halfH * .18) + hfs * 1.5) - holder.position.y) * .08;
+  holder.scale.setScalar(s0);
+  holder.visible = hfs < .99;
+  U.uG.value = 1 - hfs;
+  core.material.opacity = .5 * (1 - hfs);
+  if (window.__gratMat) window.__gratMat.opacity = .07 * (1 - hfs);
   U.uT.value = reduce ? 3 : time;
+
+  // 粒子變形：第二屏起出現，隨整頁滾動在球/環/立方/螺旋之間變形
+  pGroup.visible = hfs > .01;
+  if (pGroup.visible) {
+    pts.material.opacity = .9 * hfs;
+    const f = sp * (shapes.length - 1), a = Math.min(Math.floor(f), shapes.length - 2), t = smooth(f - a);
+    const A = shapes[a], B = shapes[a + 1];
+    for (let i = 0; i < cur.length; i++) cur[i] = A[i] + (B[i] - A[i]) * t;
+    pGeo.attributes.position.needsUpdate = true;
+    pGroup.rotation.y = (reduce ? 0 : time * .08) + mx * .9 + sp * 3.0;
+    pGroup.rotation.x = my * .5 + (reduce ? 0 : Math.sin(time * .2) * .1);
+  }
 
   // 城市脈衝：只在正面顯示
   cityObjs.forEach(c => {
     tv.copy(c.dir).applyQuaternion(globe.quaternion);
     const f = tv.z, vis = f > .12; c.s.visible = vis;
     if (vis) { const ph = reduce ? .4 : (time * .55 + c.off) % 1;
-      c.s.scale.setScalar(.15 + ph * .9); c.s.material.opacity = (1 - ph) * Math.min(1, (f - .12) * 3) * .85 * U.uFade.value; }
+      c.s.scale.setScalar(.15 + ph * .9); c.s.material.opacity = (1 - ph) * Math.min(1, (f - .12) * 3) * .85 * U.uFade.value * (1 - hfs); }
   });
 
-  stars.rotation.y = reduce ? 0 : time * .004; stars.rotation.x = mp * .4;
+  stars.rotation.y = reduce ? 0 : time * .004; stars.rotation.x = sp * .4;
+  camera.position.z = 9 - hfs * Math.sin(sp * Math.PI) * 1.6;   // 粒子階段鏡頭微微推近（第一版手感）
   camera.position.x += (mx * .8 - camera.position.x) * .04;
   camera.position.y += (-my * .6 - camera.position.y) * .04;
   camera.lookAt(0, 0, 0);
