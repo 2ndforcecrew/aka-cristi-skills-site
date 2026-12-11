@@ -691,7 +691,7 @@ renderer.setAnimationLoop(() => {
   // 版面：地球固定在第一屏（寬螢幕靠右、窄螢幕置中），不隨滾動左右移動
   const halfH = Math.tan(camera.fov * DEG / 2) * camera.position.z, halfW = halfH * camera.aspect;
   const wide = camera.aspect > 1.1, s0 = wide ? 1 : Math.min(1, camera.aspect * 1.05);
-  const xr = Math.max(0, halfW - RAD * s0 * 1.1) * .85;
+  const xr = Math.max(0, Math.max(0, halfW - RAD * s0 * 1.1) * .85 - .32);   // 左移約1cm，右邊光圈不被吃掉
   holder.position.x += ((wide ? xr : 0) - holder.position.x) * .08;
   holder.position.y += (((wide ? 0 : halfH * .18) + hfs * 1.5) - holder.position.y) * .08;
   holder.scale.setScalar(s0);
