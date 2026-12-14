@@ -143,6 +143,34 @@ html.dragging,html.dragging *{cursor:grabbing!important;user-select:none!importa
 .row .node{flex:1 1 220px;max-width:300px}
 .wire{width:1px;height:46px;background:linear-gradient(var(--a2),var(--a1));transform-origin:top}
 
+/* Capability detail — extends the existing dark editorial system */
+.cap-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:48px}
+.cap-card{position:relative;min-height:210px;padding:26px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(10,10,18,.58));overflow:hidden;transition:border-color .35s,transform .45s cubic-bezier(.2,.8,.2,1)}
+.cap-card::before{content:"";position:absolute;width:190px;height:190px;right:-90px;top:-100px;border-radius:50%;background:radial-gradient(circle,rgba(124,92,255,.18),transparent 68%);pointer-events:none}
+.cap-card:hover{border-color:rgba(0,229,255,.34);transform:translateY(-4px)}
+.cap-card .cap-index{font-family:"JetBrains Mono",monospace;color:var(--a2);font-size:16px;letter-spacing:.16em}
+.cap-card h3{font-size:23px;margin:18px 0 9px;letter-spacing:-.02em}
+.cap-card p{color:var(--mute);font-size:16px;font-weight:300;line-height:1.8}
+.cap-card .cap-meta{display:block;margin-top:18px;color:var(--a2);font:16px "JetBrains Mono",monospace;letter-spacing:.06em}
+.archive-panel{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:28px;align-items:center;margin-top:48px;padding:clamp(24px,3vw,40px);border:1px solid var(--line);border-radius:24px;background:linear-gradient(120deg,rgba(0,229,255,.055),rgba(124,92,255,.075) 55%,rgba(255,255,255,.018));position:relative;overflow:hidden}
+.archive-panel::after{content:"";position:absolute;width:340px;height:340px;right:-160px;top:-190px;border-radius:50%;border:1px solid rgba(124,92,255,.2);box-shadow:0 0 0 28px rgba(124,92,255,.025),0 0 0 58px rgba(0,229,255,.018);pointer-events:none}
+.archive-kicker{font:16px "JetBrains Mono",monospace;letter-spacing:.18em;color:var(--a2)}
+.archive-panel h3{font-size:clamp(28px,3vw,42px);line-height:1.12;margin:14px 0}
+.archive-panel p{max-width:700px;color:var(--mute);font-size:16px;font-weight:300;line-height:1.85}
+.archive-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--line)}
+.archive-metrics div{padding:18px 14px;background:rgba(5,6,12,.72);min-width:0}
+.archive-metrics b{display:block;font-size:clamp(28px,3vw,42px);line-height:1.1}
+.archive-metrics span{display:block;margin-top:8px;color:var(--mute);font-size:16px;line-height:1.45}
+.archive-panel .btn{margin-top:20px}
+.install-includes{margin-top:30px;padding:24px 26px;border:1px solid var(--line);border-radius:18px;background:rgba(10,10,18,.56)}
+.install-includes h3{font-size:18px;margin-bottom:14px}
+.install-includes p{font-size:16px;color:var(--mute);line-height:1.8;font-weight:300}
+.install-chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.install-chips span{padding:7px 12px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font:16px "JetBrains Mono",monospace}
+@media(max-width:900px){.cap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.archive-panel{grid-template-columns:1fr}}
+@media(max-width:560px){.cap-grid{grid-template-columns:1fr}.archive-metrics div{padding:14px 10px}.archive-metrics span{font-size:14px}.install-includes{padding:20px}}
+@media(prefers-reduced-motion:reduce){.cap-card{transition:none}.cap-card:hover{transform:none}}
+
 /* Install */
 .term{margin-top:56px;border:1px solid var(--line);border-radius:20px;background:rgba(6,6,12,.82);backdrop-filter:blur(18px);overflow:hidden}
 .term-bar{display:flex;gap:8px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
@@ -367,6 +395,22 @@ footer{position:relative;z-index:2;padding:12vh 0 6vh;overflow:hidden;border-top
       <figure><img src="images/skill-engineering.webp" alt="Engineering Skills" loading="lazy" draggable="false"><figcaption>ENGINEERING × 25 · 工程技能</figcaption></figure>
     </div>
     <div class="skill-grid" id="skillGrid"></div>
+    <div class="archive-panel">
+      <div>
+        <span class="archive-kicker">MOTION ARCHIVE / RESEARCH & EXPERIMENTS</span>
+        <h3>把動效拆成方法，<br><span class="grad">再做成自己的作品。</span></h3>
+        <p>獨立的動效研究檔案，整理原創 CSS、JavaScript 與 WebGL 互動原型，並收錄值得研究的設計來源。參考用來理解方法，不直接搬用他人作品；尚未完成驗收的原型，不會計入已驗證的可複用元件。</p>
+        <a class="btn mag" href="https://2ndforcecrew.github.io/aka-cristi-skills/" target="_blank" rel="noopener" data-hover>探索 Motion Archive ↗</a>
+      </div>
+      <div>
+        <div class="archive-metrics">
+          <div><b>47</b><span>登記研究來源</span></div>
+          <div><b>0</b><span>已驗證可複用元件</span></div>
+          <div><b>QA</b><span>待逐項驗收</span></div>
+        </div>
+        <p class="pre-note">研究來源尚未完成實地觀察；原型仍需跨瀏覽器、手機、效能與無障礙驗收。</p>
+      </div>
+    </div>
   </section>
 
   <!-- SYSTEM -->
@@ -389,6 +433,14 @@ footer{position:relative;z-index:2;padding:12vh 0 6vh;overflow:hidden;border-top
       <div class="node hot" data-sys>VERIFY → DELIVER → LEARN</div>
     </div>
     <p class="pre-note" style="margin:36px auto 0;text-align:center">這是產品架構方向。雙引擎為實驗性運行時，不代表全部廠商 Agent 已自動線上協作。</p>
+    <div class="cap-grid">
+      <article class="cap-card"><span class="cap-index">01 / UNDERSTAND</span><h3>理解與規劃</h3><p>CHEF 先釐清目標、限制與成功標準，再拆解任務、選擇工作流程；資訊不足時先指出缺口，不憑空補齊。</p><span class="cap-meta">BRIEF → PLAN → ROUTE</span></article>
+      <article class="cap-card"><span class="cap-index">02 / EXECUTE</span><h3>專業執行</h3><p>34 個可安裝原生 Skills 覆蓋設計、工程與交付流程；Research、Coding、QA、Automation 四個角色提供專業分工配置。</p><span class="cap-meta">34 SKILLS / 4 ROLES</span></article>
+      <article class="cap-card"><span class="cap-index">03 / CONNECT</span><h3>工具與連接</h3><p>CLI 提供安裝、驗證、狀態、列出、預檢、服務與更新；MCP Server 以 stdio 暴露工具，供支援 MCP 的宿主呼叫。</p><span class="cap-meta">7 CLI / 7 MCP TOOLS</span></article>
+      <article class="cap-card"><span class="cap-index">04 / VERIFY</span><h3>驗證與品質</h3><p>確定性 Evals 檢查 Skill 結構、路由與索引；改動流程強調復現、修復、回歸與證據，不把文件安裝等同真機啟用。</p><span class="cap-meta">34 SKILLS / 53 ROUTES EVALS</span></article>
+      <article class="cap-card"><span class="cap-index">05 / RECOVER</span><h3>保護與恢復</h3><p>安裝前先預覽，遇到個人設定衝突會拒絕覆蓋；安裝事務、檔案檢查與回滾機制降低更新風險。</p><span class="cap-meta">PREVIEW → APPLY → VERIFY</span></article>
+      <article class="cap-card"><span class="cap-index">06 / LEARN</span><h3>沉澱工作方法</h3><p>22 項共享訓練規則與 12 章全域工作規範，整理協作、審美、工程、安全與驗收方法；不包含私人記憶或模型權重。</p><span class="cap-meta">22 SHARED / 12 GLOBAL</span></article>
+    </div>
   </section>
 
   <!-- INSTALL -->
@@ -403,7 +455,12 @@ footer{position:relative;z-index:2;padding:12vh 0 6vh;overflow:hidden;border-top
       <button class="btn primary mag" id="copyBtn" data-hover>複製命令</button>
       <a class="btn mag" href="https://github.com/2ndforcecrew/aka-cristi-skills" target="_blank" rel="noopener" data-hover>查看原始碼 ↗</a>
     </div>
-    <p class="pre-note">前提：Git、Python 3.11+、目標 Agent（Codex）已安裝並登入。安裝前請先審查原始碼；預設會預覽變更、不覆蓋有衝突的個人設定，裝完自動執行執行階段驗證（會消耗少量額度）。</p>
+    <div class="install-includes">
+      <h3>核心安裝會帶來什麼？</h3>
+      <p>以 Codex 為例，一次安裝全域工作規範、四個專業角色配置，以及全部 34 個原生 Skills；完成後檢查檔案完整性，並預設執行 Codex 運行階段驗證。MCP Server、私人 Workspace 與真實多角色模型調用屬於獨立選配，不會在未授權時自動啟用。</p>
+      <div class="install-chips"><span>34 NATIVE SKILLS</span><span>4 AGENT ROLES</span><span>GLOBAL RULES</span><span>RUNTIME VERIFY</span></div>
+    </div>
+    <p class="pre-note">前提：Git、Python 3.11+、目標 Agent（Codex）已安裝並登入。安裝前請先審查原始碼；預設會預覽變更、不覆蓋有衝突的個人設定，裝完自動執行運行階段驗證（會消耗少量額度）。首次安裝後請重新開啟 Codex 會話，讓宿主載入新規則與 Skills。</p>
   </section>
 
   <!-- REALITY -->
@@ -414,19 +471,22 @@ footer{position:relative;z-index:2;padding:12vh 0 6vh;overflow:hidden;border-top
       <div class="col">
         <h3 style="color:var(--ok)">VERIFIED · 已驗證</h3>
         <ul>
-          <li><span class="b v">PASS</span>全量測試 1163 個全過（33 跳過）</li>
-          <li><span class="b v">PASS</span>Evals：skills 34/34、路由 53/53、index ok</li>
-          <li><span class="b v">PASS</span>核心安裝器、34 個原生 Skills、CLI、MCP server，乾淨 venv 安裝驗證通過</li>
+          <li><span class="b v">PASS</span>已記錄回歸基線：1163 個測試通過、33 個跳過</li>
+          <li><span class="b v">PASS</span>Evals：Skills 34/34、路由 53/53、索引檢查通過</li>
+          <li><span class="b v">PASS</span>核心安裝器、34 個原生 Skills、CLI、MCP Server：乾淨 venv 安裝驗證通過</li>
           <li><span class="b v">PASS</span>v1.2.0 穩定版已發布（2026-12-06）</li>
+          <li><span class="b v">PASS</span>Motion Archive Pages 部署流程通過（2026-12-14）</li>
         </ul>
       </div>
       <div class="col">
         <h3 style="color:var(--warn)">NOT VERIFIED · 待完成</h3>
         <ul>
-          <li><span class="b n">NOT_RUN</span>7 個宿主的真機加載／調用</li>
+          <li><span class="b n">NOT_RUN</span>7 個宿主的真機加載／調用，文件適配不代表已激活</li>
           <li><span class="b x">BLOCKED</span>四角色真實調用驗收</li>
           <li><span class="b n">TODO</span>Windows 真機驗收、Workspace OAuth 實測</li>
-          <li><span class="b n">PLAN</span>Creative Web Toolkit（GSAP、Three.js 等）為候選計畫，尚未建成</li>
+          <li><span class="b n">NOT_RUN</span>Motion Archive 的 47 個研究來源尚未逐項實地觀察；原型仍待完整 QA</li>
+          <li><span class="b n">PLAN</span>Creative Web Toolkit（GSAP、Three.js 等）仍是候選計畫，尚未建成</li>
+          <li><span class="b n">PARTIAL</span>2026-12-14 最新主分支 CI：Ubuntu、Windows 通過；macOS job 已取消，不能視為完整三平台通過</li>
         </ul>
       </div>
     </div>
